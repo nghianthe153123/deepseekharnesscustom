@@ -2684,7 +2684,11 @@ importers:
         specifier: workspace:~
         version: link:../../../vendor/cordis
 
-  packages/bundle/desktop-custom: {}
+  packages/bundle/desktop-custom:
+    dependencies:
+      '@deepseek-ai/dsh-mcp-client':
+        specifier: workspace:*
+        version: link:../../mcp/mcp-client
 
   packages/bundle/headless:
     dependencies:

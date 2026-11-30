@@ -9,7 +9,10 @@
     ".": "./index.js",
     "./client": "./client.js"
   },
-  "files": ["cordis.patch.yml", "index.js", "client.js"],
+  "files": ["README.md", "cordis.patch.yml", "index.js", "client.js", "muse/server.mjs"],
+  "dependencies": {
+    "@deepseek-ai/dsh-mcp-client": "workspace:*"
+  },
   "dsh": {
     "bundle": { "patch": "./cordis.patch.yml" },
     "client": { "platform": "web", "immediately": true, "inject": ["@deepseek-ai/dsh-client-ui-theme"] }

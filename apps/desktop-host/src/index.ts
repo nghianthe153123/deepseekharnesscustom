@@ -25,6 +25,14 @@ async function main(): Promise<void> {
   process.env.DSH_PRIMARY_RUNTIME = process.argv[4] || join(runtimeDir, '..', 'runtime', 'primary-runtime')
   const installAnchor = join(runtimeDir, 'node_modules', '@deepseek-ai', 'dsh', 'package.json')
   const profile = loadProfileDirectory('dsh', projectDir, installAnchor)
+  const custom = profile.layers.find(layer => layer.packageName === '@deepseek-ai/dsh-desktop-custom')
+  if (custom !== undefined) {
+    process.env.DSH_DESKTOP_MUSE_NODE = process.execPath
+    process.env.DSH_DESKTOP_MUSE_SCRIPT = join(custom.packageDir, 'muse', 'server.mjs')
+  } else {
+    delete process.env.DSH_DESKTOP_MUSE_NODE
+    delete process.env.DSH_DESKTOP_MUSE_SCRIPT
+  }
   reportSkippedBundles('dsh', profile)
   const application = runProfile({
     environment: loadLayeredEnv('dsh'),
