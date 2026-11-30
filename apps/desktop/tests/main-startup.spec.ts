@@ -514,7 +514,7 @@ describe('desktop main startup', () => {
     harness.localCustom = true
     vi.stubEnv('DSH_HOME', '/existing-dsh-home')
     await readyForUpdate()
-    expect(process.env.DSH_HOME).toBe(join(harness.app.getPath('userData'), 'harness'))
+    expect(process.env.DSH_HOME).toBe(join(harness.app.getPath('userData'), '..', 'deepseek-harness-custom-data'))
     expect(harness.app.setAsDefaultProtocolClient).not.toHaveBeenCalled()
     expect(harness.hosts).toHaveLength(1)
   })

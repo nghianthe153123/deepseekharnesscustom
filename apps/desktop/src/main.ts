@@ -382,7 +382,8 @@ async function main(): Promise<void> {
   const manifest: unknown = JSON.parse(await readFile(join(app.getAppPath(), 'package.json'), 'utf8'))
   if (typeof manifest !== 'object' || manifest === null) throw new Error('desktop: invalid application manifest')
   const localCustom = app.isPackaged && 'dshDesktopLocalCustom' in manifest && manifest.dshDesktopLocalCustom === true
-  if (localCustom) process.env.DSH_HOME = join(app.getPath('userData'), 'harness')
+  // Keep durable Harness data outside the directories that NSIS removes on uninstall.
+  if (localCustom) process.env.DSH_HOME = join(app.getPath('userData'), '..', 'deepseek-harness-custom-data')
   const desktopSettings = await readDesktopSettings(app.getPath('userData'))
   void pruneCrashReports(app.getPath('logs'))
   const journalDirectory = process.env.DSH_DESKTOP_UPDATE_JOURNAL_DIR
