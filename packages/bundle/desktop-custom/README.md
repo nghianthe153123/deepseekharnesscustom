@@ -1,10 +1,28 @@
-# Custom Desktop defaults
+---
+description: "Defaults and build instructions for the custom Windows Desktop distribution."
+kind: "package-bundle"
+---
 
-This private bundle is intended for the custom Windows Desktop distribution. It is not a default of the stock Web profile. A new custom Desktop profile loads it after the base and Web App bundles; later profile overrides still take precedence. Desktop recovery can disable it without deleting user files.
+# `@deepseek-ai/dsh-desktop-custom`
 
+English | [中文](README.zh.md)
+
+## Summary
+
+This private bundle adds Icon V2, the Codex model catalog, and a Muse connector to new custom Windows Desktop profiles. It loads after the base and Web App bundles; later profile overrides take precedence. Stock Web profiles do not load it.
+
+## Table of Contents
+
+- [Build the Windows app](#build-the-windows-app)
+- [Connect the providers](#connect-the-providers)
+- [Model Experience](#model-experience)
+- [Known Limitations and Deferred Work](#known-limitations-and-deferred-work)
+- [Dev Note](#dev-note)
+
+<a id="build-the-windows-app"></a>
 ## Build the Windows app
 
-On a Windows x64 build machine with the [Desktop build tools](../../../apps/desktop/packaging/README.md#unsigned-windows-test-installer), run from the repository root:
+On a Windows x64 machine with the [Desktop build tools](../../../apps/desktop/packaging/README.md#unsigned-windows-test-installer), run from the repository root:
 
 ```powershell
 pnpm install --frozen-lockfile
@@ -12,12 +30,45 @@ pnpm run package:desktop:win:x64:custom --check
 pnpm run package:desktop:win:x64:custom
 ```
 
-The unsigned NSIS installer is written to `apps/desktop/.desktop-build/targets/win-x64/unsigned-artifacts/`. Its name starts with `deepseek-harness-custom-`; it has its own app identity and profile, does not claim the official `dsh://` link, and has no remote update feed. This is a local build, not an official release. Test it with a new Windows profile or disposable VM before replacing any existing installation. Unlike the upstream Windows build, this command does not read `.env.windows` or a release preset.
+The unsigned installer starts with `deepseek-harness-custom-` and is written to `apps/desktop/.desktop-build/targets/win-x64/unsigned-artifacts/`. It has a separate app identity, profile and initial workspace. It does not register `dsh://` or use a remote update feed. This command does not read `.env.windows` or a release preset. Use a disposable VM to test installation and removal.
 
-## Models and Muse
+<a id="connect-the-providers"></a>
+## Connect the providers
 
-- **GPT:** The default is `gpt-6.2-sol` through `openai-codex`, with `high` reasoning selected. Sign in through the Codex provider in **Settings → Models**. The bundle does not contain a signed-in account.
-- **Gemini:** The existing setup uses the unofficial `google-antigravity` provider. The app does not embed the third-party OAuth connector. To reproduce that exact route, install `dsh-antigravity-auth@0.1.13` in **Plugins** after reviewing its [source and license](https://github.com/suntianc/dsh-antigravity-auth), then sign in separately. It uses private Google APIs and may stop working or put the account at risk. No Google credentials or OAuth session are included. If you prefer a supported Google endpoint, configure Gemini separately through **Settings → Models**.
-- **Muse:** The `muse2api` model route and the `muse` MCP connector expect your own Muse gateway on `http://127.0.0.1:18610`. Start that service separately and provide `MUSE2API_API_KEY` as a local credential or inherited launch environment variable. The connector does not read a key file or contact the gateway during initialization. Chat, image and video generation send prompts to the gateway; the gateway can forward prompts to its own upstream services. Only configure a key once you have verified which service owns the port and where it sends data. The older arbitrary-file-path image edit tool is not included; it could read files outside the workspace.
+- **GPT:** Sign into Codex in **Settings → Models**. The bundle selects `openai-codex` / `gpt-6.2-sol` with `high` reasoning for new sessions.
+- **Gemini:** To use the unofficial Antigravity route, review the [connector source and license](https://github.com/suntianc/dsh-antigravity-auth), install `dsh-antigravity-auth@0.1.13` from **Plugins**, and sign in separately. It calls private Google APIs that can change or put your account at risk. You can configure a supported Google endpoint in **Settings → Models** instead.
+- **Muse:** Start a trusted gateway at `http://127.0.0.1:18610` and provide `MUSE2API_API_KEY` as a local credential or launch environment variable. Check which process owns the port and where it forwards prompts before you configure a key. The connector reads no key file and makes no HTTP request during initialization.
 
-The bundle does not include the Muse server, account credentials, session history, or personal profile settings.
+<a id="model-experience"></a>
+## Model Experience
+
+### Muse tools
+
+#### What the model sees
+
+When the connector is available, the agent sees the `gateway_status`, `chat`, `generate_image`, and `generate_video` tool schemas. Calling these tools sends the supplied prompt to the configured local gateway, which may forward it to an upstream service.
+
+#### Token effect
+
+The Muse tools add their schemas to the prompt. Results add provider text, images or a video link to the session.
+
+#### KV Cache effect
+
+The tool definitions remain stable while the MCP connection and tool roster are unchanged.
+
+## Known Limitations and Deferred Work
+
+<a id="known-limitations-and-deferred-work"></a>
+
+- The bundle ships no Muse gateway, Antigravity connector, personal assets, session history or account credentials.
+- The older Muse edit tool that accepts arbitrary file paths is not included.
+
+<a id="dev-note"></a>
+### Dev Note
+
+<details>
+<summary>Working context for maintainers (click to expand)</summary>
+
+The Desktop package command packs this private bundle into the Host runtime before resolving the runtime dependency closure.
+
+</details>

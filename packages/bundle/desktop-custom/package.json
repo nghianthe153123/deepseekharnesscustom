@@ -6,10 +6,10 @@
   "license": "MIT",
   "type": "module",
   "exports": {
-    ".": "./index.js",
+    ".": { "types": "./lib/types/index.d.ts", "default": "./lib/index.js" },
     "./client": "./client.js"
   },
-  "files": ["README.md", "cordis.patch.yml", "index.js", "client.js", "muse/server.mjs"],
+  "files": ["README.md", "README.zh.md", "README.i18n.yaml", "cordis.patch.yml", "lib/index.js", "lib/types/index.d.ts", "client.js", "muse/server.mjs", "src/index.ts"],
   "dependencies": {
     "@deepseek-ai/dsh-mcp-client": "workspace:*"
   },

@@ -41,7 +41,7 @@ export function localMacOSPackageEnvironment(environment = process.env) {
 export function localWindowsCustomPackageEnvironment(environment = process.env) {
   return {
     ...Object.fromEntries(Object.entries(environment).filter(([name]) => !AMBIENT_RELEASE_SETTING.test(name)
-      && !/^DSH_(?:PACKAGING_(?:CONFIG_DIR|PRESET)|DESKTOP_(?:LOCAL_CUSTOM|UPDATE_CHANNEL|UNSIGNED))$/iu.test(name))),
+      && !/^DSH_(?:PACKAGING_(?:CONFIG_DIR|PRESET)|DESKTOP_(?:LOCAL_CUSTOM|NPM_REGISTRY|UPDATE_CHANNEL|UNSIGNED))$/iu.test(name))),
     DSH_DESKTOP_APP_ID: 'io.github.nghianthe153123.deepseekharnesscustom',
     DSH_DESKTOP_LOCAL_CUSTOM: '1',
     DSH_DESKTOP_UNSIGNED: '1',

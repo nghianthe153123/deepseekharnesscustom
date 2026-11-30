@@ -27,13 +27,13 @@ describe('Desktop local packaging configuration', () => {
     const local = localWindowsCustomPackageEnvironment({
       PATH: 'build-tools', PYTHON: 'local-python', DSH_PACKAGING_PRESET: 'production',
       DSH_DESKTOP_APP_ID: 'com.example.release', DSH_DESKTOP_MANDATORY_UPDATE_PROD_ORIGIN: 'https://policy.example.com',
-      WIN_CSC_LINK: 'release-certificate',
+      WIN_CSC_LINK: 'release-certificate', DSH_DESKTOP_NPM_REGISTRY: 'https://npm.example.com/',
     })
     expect(local).toMatchObject({
       PATH: 'build-tools', PYTHON: 'local-python', DSH_DESKTOP_LOCAL_CUSTOM: '1', DSH_DESKTOP_UNSIGNED: '1',
       DSH_DESKTOP_APP_ID: 'io.github.nghianthe153123.deepseekharnesscustom',
     })
-    for (const name of ['DSH_PACKAGING_PRESET', 'DSH_DESKTOP_MANDATORY_UPDATE_PROD_ORIGIN', 'WIN_CSC_LINK']) {
+    for (const name of ['DSH_PACKAGING_PRESET', 'DSH_DESKTOP_MANDATORY_UPDATE_PROD_ORIGIN', 'DSH_DESKTOP_NPM_REGISTRY', 'WIN_CSC_LINK']) {
       expect(local).not.toHaveProperty(name)
     }
     expect(() => validateDesktopPackageEnvironment(local, WINDOWS, { unsigned: true, localCustom: true })).not.toThrow()
