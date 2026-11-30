@@ -13,7 +13,7 @@ function customInstallation(home: string): string {
   mkdirSync(scope, { recursive: true })
   for (const [name, directory] of [
     ['dsh-base', 'base'], ['dsh-web-app', 'web-app'], ['dsh-desktop-custom', 'desktop-custom'],
-  ]) {
+  ] as const) {
     const target = fileURLToPath(new URL(`../../../packages/bundle/${directory}`, import.meta.url))
     symlinkSync(target, join(scope, name), process.platform === 'win32' ? 'junction' : 'dir')
   }

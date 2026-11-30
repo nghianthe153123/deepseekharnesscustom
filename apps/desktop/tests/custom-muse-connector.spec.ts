@@ -29,7 +29,7 @@ function request(id: number, method: string, params: object = {}) {
 }
 
 it('uses the provided Muse credential and never requests a gateway without one', async () => {
-  const observed: Array<{ url?: string; authorization?: string; body: string }> = []
+  const observed: Array<{ url: string | undefined; authorization: string | undefined; body: string }> = []
   const server = createServer((req, res) => {
     let body = ''
     req.setEncoding('utf8').on('data', (chunk: string) => { body += chunk })
