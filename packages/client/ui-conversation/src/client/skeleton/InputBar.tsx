@@ -17,7 +17,8 @@ import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useStat
 import type { ChangeEvent, KeyboardEvent, MouseEvent } from 'react'
 import clsx from 'clsx'
 import {
-  focusWithoutRing, IconPlusOutlineMedium, IconTriangleRightFillRegular, IconWarningOutlineRegular, isMobileDevice, Toast, Tooltip,
+  focusWithoutRing, IconPlusOutlineMedium, IconTriangleRightFillRegular,
+  IconWarningOutlineRegular, isMobileDevice, Toast, Tooltip,
 } from '@deepseek-ai/dsh-client-ui-primitives'
 // Type-only: the `plan` projection key merge (the TodoDock posture — the
 // composer reads a host-computed value; the domain owns the key).
@@ -39,6 +40,7 @@ import { attachmentErrorText, imageSizeText } from '../image-labels.ts'
 import { isImageMediaType } from '../service.ts'
 import { ContextMeter } from './ContextMeter.tsx'
 import { observeControlRow } from './control-row-layout.ts'
+import { WorkspaceChip } from './EmptyHero.tsx'
 import css from './InputBar.module.css'
 
 export type InputBarProps = ComposerBarProps
@@ -50,7 +52,7 @@ export const InputBar = memo(function InputBar({
   renderSlot, useBusyEnter, useFileUploads, useNotices, useLexicon, useMenuLauncher, useStopShortcut,
   useAccess,
   useProjection, sessionId, variant, occurrence, disabled: inert = false, blocked,
-  workspacePickerOpen = false, onRequestWorkspace,
+  newSessionWorkspace, workspacePickerOpen = false, onRequestWorkspace,
   placeholder, accessory,
 }: InputBarProps) {
   const input = useInput(s => s)
@@ -150,6 +152,8 @@ export const InputBar = memo(function InputBar({
   }, [])
   const cardRef = useRef<HTMLDivElement | null>(null)
   const scrollRef = useRef<HTMLDivElement | null>(null)
+  const workspaceAnchor = useRef<HTMLButtonElement>(null)
+  const presetControl = useRef<HTMLDivElement>(null)
 
   const continuable = subagent?.address.mode === 'continuable'
   const disabled = removed || inert || !live || blocked !== undefined
@@ -335,7 +339,7 @@ export const InputBar = memo(function InputBar({
     if (!(target instanceof Element) || !e.currentTarget.contains(target)) return
     if (target.closest('[data-composer-overlay]') !== null) return
     if (scrollRef.current?.contains(target)) return
-    const control = target.closest('button, a, input, select, textarea, [role="button"], [contenteditable], [tabindex]')
+    const control = target.closest('button, a, input, select, summary, textarea, [role="button"], [contenteditable], [tabindex]')
     if (control !== null && control !== e.currentTarget && e.currentTarget.contains(control)) return
     e.preventDefault()
     // Lexical's stored selection can lag behind native caret moves, so calling
@@ -453,15 +457,19 @@ export const InputBar = memo(function InputBar({
       {/* Trigger clicks land on the card, not the editor: the toolbar row's
           disabled controls swallow clicks otherwise (the CSS state disarms
           their pointer events), so the WHOLE capsule is the pick target.
-          pointerdown stops here so the Menu's outside-close cannot race the
-          click's reopen (close-then-open flickers the chip's open echo). */}
+          While the workspace menu is open, stop pointerdown on its card
+          trigger so the same click cannot close and reopen it. */}
       <div
         ref={cardRef}
         tabIndex={-1}
         className={clsx(css.card, workspaceTrigger && css.cardWorkspaceTrigger)}
         data-composer-card
         onClick={workspaceTrigger ? onRequestWorkspace : undefined}
-        onPointerDown={workspaceTrigger ? (e) => { e.stopPropagation() } : undefined}
+        onPointerDown={workspaceTrigger && workspacePickerOpen ? (event) => {
+          const target = event.target
+          if (!(target instanceof Element) || !event.currentTarget.contains(target)) return
+          if (presetControl.current?.contains(target) !== true) event.stopPropagation()
+        } : undefined}
         onMouseDown={onCardMouseDown}
       >
         {sessionId !== undefined && (
@@ -502,7 +510,7 @@ export const InputBar = memo(function InputBar({
           showPlaceholder={draft === '' && attachments.length === 0 && !claimActive}
         />
         <div ref={rowRef} className={css.row}>
-          <div className={css.tools} hidden={activity}>
+          <div className={clsx(css.tools, newSessionWorkspace !== undefined && css.heroTools)} hidden={activity}>
             <Tooltip label={t('input.commands')} side="top" delayMs={500} portal>
               <button
                 type="button"
@@ -525,8 +533,35 @@ export const InputBar = memo(function InputBar({
               hidden
               onChange={onPickFiles}
             />
-            <div className={css.modes}>
+            <div className={clsx(css.modes, newSessionWorkspace !== undefined && css.sessionContext)}>
+              {newSessionWorkspace !== undefined && (
+                <div className={css.workspaceControl} onClick={workspaceTrigger ? event => { event.stopPropagation() } : undefined}>
+                  <WorkspaceChip
+                    buttonRef={workspaceAnchor}
+                    label={newSessionWorkspace.label}
+                    menuOpen={workspacePickerOpen}
+                    onClick={newSessionWorkspace.onToggle}
+                    t={t}
+                  />
+                  {renderSlot('conversation.hero.workspace', {
+                    open: workspacePickerOpen,
+                    anchorRef: workspaceAnchor,
+                    selectedId: newSessionWorkspace.selectedId,
+                    onPick: newSessionWorkspace.onPick,
+                    onClose: newSessionWorkspace.onClose,
+                  })}
+                </div>
+              )}
               {sessionId === undefined ? null : renderSlot('conversation.input.permission', { locked })}
+              {newSessionWorkspace !== undefined && (
+                <div
+                  ref={presetControl}
+                  className={css.presetControl}
+                  onClick={workspaceTrigger ? event => { event.stopPropagation() } : undefined}
+                >
+                  {renderSlot('conversation.hero.agentPreset', {})}
+                </div>
+              )}
               {sessionId === undefined ? null : renderSlot('conversation.input.plan', { locked })}
             </div>
             {input === undefined || sessionId === undefined

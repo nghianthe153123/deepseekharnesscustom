@@ -1,15 +1,7 @@
 /**
- * The agent-preset chip on the new-session screen, beside the workspace
- * picker.
- *
- * It lives here rather than in the composer because the choice is only
- * available before a conversation starts: once a turn has run, the session's
- * history was produced under that preset's tools and the host refuses to swap
- * them. A control that spends most of its life disabled belongs on the screen
- * where it still works.
- *
- * The menu opens on the staged choice, which starts as the deployment default.
- * Picking stages; the choice reaches a session when one becomes current.
+ * The new-session preset picker selects the tools a Session starts with.
+ * Before a Session is bound, a choice is staged for the next Session.
+ * Once a turn has run, the Host refuses to change that Session's preset.
  */
 
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -184,6 +176,7 @@ export function AgentPresetSeat({
           void select(id)
         }}
         align="start"
+        side="top"
         portal
         className={css.menuAnchor}
         anchor={(
@@ -208,10 +201,7 @@ export function AgentPresetSeat({
           text={t('switchRefused', { name: presetDisplayText(toast.error.preset, t).name, reason: toast.error.reason })}
           icon={<IconWarningOutlineRegular />}
           holdMs={REFUSAL_HOLD_MS}
-          // The composer card, which is the content column this chip sits
-          // above rather than inside — hence a page query, not `closest`.
-          // Absent, the banner centers on the window, which is off-center
-          // whenever the sidebar is open.
+          // Keep refusals aligned with the composer column, not the window.
           anchor={document.querySelector<HTMLElement>('[data-composer-card]')}
           onDone={() => { dismissRefusal(toast.error) }}
         />

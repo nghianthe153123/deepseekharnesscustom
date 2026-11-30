@@ -210,7 +210,6 @@ function mount(
     if (key === 'conversation.input.model' || key === 'conversation.input.plan') {
       seatOwners.push({ key, owner })
     }
-    if (key === 'conversation.hero.workspace') { pickerOwner = owner; return null }
     if (key === 'conversation.hero.frame') {
       // A hoc slot with no layers renders its content unchanged.
       frameOwners.push(owner as HeroFrameOwnerProps)
@@ -330,6 +329,16 @@ function mount(
             // The bar's own seats: recorded so a case can assert what share
             // each tool-row control received.
             seatOwners.push({ key, owner: seatOwner })
+            if (key === 'conversation.hero.workspace') {
+              slotCalls.push(key)
+              pickerOwner = seatOwner
+              return null
+            }
+            if (key === 'conversation.hero.agentPreset') {
+              slotCalls.push(key)
+              return <button type="button">Standard mode</button>
+            }
+            if (key === 'conversation.input.permission') return <button type="button">Workspace Write</button>
             return null
           }) as InputBarProps['renderSlot']}
           {...bar}
@@ -372,6 +381,7 @@ function mount(
       ...allowAllAccess,
       useProjection: (() => undefined),
       useComposerBlock: select => select(options.composerBlock),
+      useSidebarProfile: select => select({}),
       useInput,
       inputActions,
       renderSlot,
@@ -425,7 +435,7 @@ describe('Hero chrome', () => {
   it('renders the English preview badge through the hero locale seat', () => {
     const renderSlot = vi.fn<(key: string, owner: object, opts?: { fallback?: ReactNode }) => ReactNode>(() => null)
     const view = render(<HeroShell t={makeTranslate(en, commonEn)} renderSlot={renderSlot as never} />)
-    expect(view.getByText('Into the Unknown')).toBeTruthy()
+    expect(view.getByText('Hello')).toBeTruthy()
     expect(view.getByText('Preview')).toBeTruthy()
     expect(renderSlot).toHaveBeenCalledOnce()
     expect(renderSlot.mock.calls[0]?.[0]).toBe('conversation.hero.brand.mark')
@@ -436,6 +446,12 @@ describe('Hero chrome', () => {
     expect(brandMarkOwner.size).toBe(34)
     expect(brandMarkOwner.className).toBeTypeOf('string')
     expect(renderSlot.mock.calls[0]?.[2]?.fallback).toBeTruthy()
+  })
+
+  it('greets the user by their saved display name', () => {
+    const renderSlot = vi.fn(() => null)
+    const view = render(<HeroShell t={makeTranslate(en, commonEn)} renderSlot={renderSlot as never} displayName="  Tuấn Nghĩa  " />)
+    expect(view.getByText('Hello Tuấn Nghĩa')).toBeTruthy()
   })
 })
 
@@ -607,7 +623,7 @@ describe('ConversationRoot resident composer', () => {
     expect(b.store.store.getSnapshot().draft).toEqual({ text: 'draft in hero', references: [] })
     // Picker: open through the chip; a pick switches to the other
     // workspace's blank session (draft carry is apply-layer wiring).
-    fireEvent.click(b.view.getByRole('button', { name: '选择工作区' }))
+    fireEvent.click(b.view.getByRole('button', { name: 'one' }))
     const owner = b.pickerOwner() as { open: boolean; onPick(id: WorkspaceId): void }
     expect(owner.open).toBe(true)
     act(() => { owner.onPick(wid('second')) })
@@ -901,7 +917,7 @@ describe('ConversationRoot resident composer', () => {
       ],
       selectWorkspace,
     )
-    fireEvent.click(b.view.getByRole('button', { name: '选择工作区' }))
+    fireEvent.click(b.view.getByRole('button', { name: 'one' }))
     const owner = b.pickerOwner() as { onPick(id: WorkspaceId): void }
     await act(async () => { owner.onPick(wid('second')); await Promise.resolve() })
     expect(selectWorkspace).toHaveBeenCalledWith(wid('second'))
@@ -911,7 +927,7 @@ describe('ConversationRoot resident composer', () => {
 
   it('blank session keeps the interactive picker chip (workspace switchable until the first message)', () => {
     const b = mount(sessionSnapshotOf({ blank: true }))
-    const chip = b.view.getByRole('button', { name: '选择工作区' })
+    const chip = b.view.getByRole('button', { name: 'one' })
     expect((chip as HTMLButtonElement).disabled).toBe(false)
     expect(b.slotCalls).toContain('conversation.hero.workspace')
     // The agent-preset chip sits in the same row, for the same reason: both
@@ -920,13 +936,51 @@ describe('ConversationRoot resident composer', () => {
     expect(b.slotCalls).toContain('conversation.hero.options')
   })
 
-  it('seats the New Session options after the agent-preset chip, and only for a Session', () => {
+  it('shows Workspace, permission and the current preset directly in the New Session composer', () => {
     const b = mount(sessionSnapshotOf({ blank: true }))
-    const preset = within(b.view.container).getByTestId('view-conversation.hero.agentPreset')
-    const options = within(b.view.container).getByTestId('view-conversation.hero.options')
-    expect(options.parentElement?.previousElementSibling).toBe(preset)
+    const card = b.view.container.querySelector('[data-composer-card]')
+    const chip = b.view.getByRole('button', { name: 'one' })
+    const permission = b.view.getByRole('button', { name: 'Workspace Write' })
+    const preset = b.view.getByRole('button', { name: 'Standard mode' })
+    expect(card?.contains(chip)).toBe(true)
+    expect(card?.contains(preset)).toBe(true)
+    expect(chip.parentElement?.parentElement).toBe(permission.parentElement)
+    expect(b.view.getAllByRole('button', { name: 'one' })).toHaveLength(1)
+    expect(preset.closest('details')).toBeNull()
+    expect(card?.contains(b.view.getByTestId('view-conversation.hero.options'))).toBe(false)
+  })
 
+  it('keeps the Workspace chooser and preset available before a Session is selected', () => {
     const cold = mount(sessionSnapshotOf(), [], undefined, { sessionId: undefined })
+    const chip = cold.view.getByRole('button', { name: '选择工作区' })
+    fireEvent.click(chip)
+    expect(cold.pickerOwner()).toMatchObject({ open: true })
+    fireEvent.click(chip)
+    expect(cold.pickerOwner()).toMatchObject({ open: false })
+    const dismissWorkspace = () => {
+      const owner = cold.pickerOwner() as { onClose(): void }
+      owner.onClose()
+    }
+    fireEvent.click(chip)
+    document.addEventListener('pointerdown', dismissWorkspace, { once: true })
+    try {
+      const preset = cold.view.getByRole('button', { name: 'Standard mode' })
+      fireEvent.pointerDown(preset)
+      fireEvent.click(preset)
+      expect(cold.pickerOwner()).toMatchObject({ open: false })
+    } finally {
+      document.removeEventListener('pointerdown', dismissWorkspace)
+    }
+    const presetOutsidePress = vi.fn()
+    document.addEventListener('pointerdown', presetOutsidePress, { once: true })
+    try {
+      fireEvent.pointerDown(chip)
+      fireEvent.click(chip)
+      expect(presetOutsidePress).toHaveBeenCalledOnce()
+      expect(cold.pickerOwner()).toMatchObject({ open: true })
+    } finally {
+      document.removeEventListener('pointerdown', presetOutsidePress)
+    }
     expect(cold.slotCalls).toContain('conversation.hero.agentPreset')
     expect(cold.slotCalls).not.toContain('conversation.hero.options')
   })

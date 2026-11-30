@@ -312,6 +312,25 @@
   gap: 12px;
 }
 
+.heroTools,
+.sessionContext {
+  flex-wrap: wrap;
+}
+
+.sessionContext {
+  --dsh-composer-permission-label-display: inline;
+}
+
+.workspaceControl {
+  display: flex;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.presetControl {
+  display: contents;
+}
+
 .trailing {
   flex: none;
   /* Wrap keeps the left mode chips and the right controls apart when the card

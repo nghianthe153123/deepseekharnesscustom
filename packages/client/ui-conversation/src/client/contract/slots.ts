@@ -296,7 +296,7 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
     'conversation.hero.brand.mark': { kind: 'single'; scope: 'root'; owner: HeroBrandMarkOwnerProps }
     /** Agent-preset control staged for a New Session. */
     'conversation.hero.agentPreset': { kind: 'single'; scope: 'session-maybe'; owner: HeroAgentPresetOwnerProps }
-    /** Compact options right-aligned in the New Session row after the workspace and preset controls; rendered only with a Session. */
+    /** Compact options above the New Session composer; rendered only with a Session. */
     'conversation.hero.options': { kind: 'list'; scope: 'session' }
     /**
      * Full-width entries above the composer card; fixed overlays must portal to the document body
@@ -374,8 +374,6 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
         'conversation.input.dock': { kind: 'list'; scope: 'session' }
         'conversation.hero.frame': { kind: 'hoc'; scope: 'root' }
         'conversation.hero.brand.mark': { kind: 'single'; scope: 'root' }
-        'conversation.hero.workspace': { kind: 'single'; scope: 'root' }
-        'conversation.hero.agentPreset': { kind: 'single'; scope: 'session-maybe' }
         'conversation.hero.options': { kind: 'list'; scope: 'session' }
       }
       inject: ConversationInjected
@@ -470,8 +468,12 @@ export type ConvViewProps = PropsRuntime<'conversation.view'>
 export interface ConversationInjected {
   /** Connect and open a blank Session in the selected Workspace. */
   selectWorkspace: (workspaceId: WorkspaceId) => Promise<void>
-  /** Session-addressed composer block source, or the stable absent source. */
-  hooks: { composerBlock: ObservableSnapshot<ComposerBlock | undefined> }
+  hooks: {
+    /** Session-addressed composer block source, or the stable absent source. */
+    composerBlock: ObservableSnapshot<ComposerBlock | undefined>
+    /** Saved local sidebar profile, when configured. */
+    sidebarProfile: ObservableSnapshot<{ value?: { displayName?: string } | undefined }>
+  }
 }
 
 /** Business callbacks injected into the strict Session body. */
@@ -551,6 +553,11 @@ export interface ComposerBarOwnerProps {
   blocked?: { readonly reason: string }
   /** Lock all message actions while preserving the resident composer surface. */
   disabled?: boolean
+  /** New Session workspace chooser state; selection remains owned by the Conversation. */
+  newSessionWorkspace?: Omit<EmptyWorkspaceOwnerProps, 'open' | 'anchorRef'> & {
+    label: string | undefined
+    onToggle: () => void
+  }
   /** Whether the shared Workspace picker is expanded. */
   workspacePickerOpen?: boolean
   /** Open the Workspace picker from the inert composer surface. */
@@ -639,6 +646,7 @@ export interface InputActivityOwnerProps extends InputControlOwnerProps {
 export type ComposerBarProps =
   PropsRuntime<'conversation.composer.bar'>
   & PropsRenderSlots<
+    | 'conversation.hero.workspace' | 'conversation.hero.agentPreset'
     | 'conversation.input.attachments' | 'conversation.input.overlay'
     | 'conversation.input.permission'
     | 'conversation.input.left' | 'conversation.input.plan'

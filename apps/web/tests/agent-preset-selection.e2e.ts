@@ -251,6 +251,29 @@ describe('web e2e: agent-preset selection', () => {
     await rm(fixtureRoot, { recursive: true, force: true })
   })
 
+  it('keeps the preset and composer in place when clicked', async () => {
+    const preset = page.getByRole('button', { name: 'Standard mode', exact: true })
+    const composer = page.locator('[data-composer-card]').filter({ has: preset })
+    const menu = page.getByRole('menu')
+    const initialViewport = page.viewportSize()!
+    try {
+      for (const width of [initialViewport.width, 902, 600, 390]) {
+        await page.setViewportSize({ width, height: initialViewport.height })
+        await preset.scrollIntoViewIfNeeded()
+        const buttonBounds = await preset.boundingBox()
+        const composerBounds = await composer.boundingBox()
+        await preset.click()
+        await menu.waitFor()
+        expect(await preset.boundingBox(), `preset at ${width}px`).toEqual(buttonBounds)
+        expect(await composer.boundingBox(), `composer at ${width}px`).toEqual(composerBounds)
+        await preset.click()
+        await menu.waitFor({ state: 'hidden' })
+      }
+    } finally {
+      await page.setViewportSize(initialViewport)
+    }
+  })
+
   it('clears an unapplied hidden pick and creates a Standard session with the roster editable in Settings', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-agent-preset-hero'))
     expect(await livePreset(scaffold)).toBeUndefined()
@@ -276,16 +299,22 @@ describe('web e2e: agent-preset selection', () => {
     await dialog.getByRole('button', { name: 'Set as new task default: Minimal mode' }).waitFor({ timeout: 10_000 })
     await dialog.getByRole('button', { name: 'Close' }).last().click()
 
-    const snapshot = await captureStableAria(page, '[class*="heroWorkspaceRow"]', scaffold.workspaceCwd)
+    const presetSlot = '[data-composer-card] [data-slot="conversation.hero.agentPreset"]'
+    await page.locator(presetSlot).getByRole('button', { name: 'Standard mode', exact: true }).waitFor()
+    const snapshot = await captureStableAria(page, presetSlot, scaffold.workspaceCwd)
     await compareOrRefreshGolden(HERO_EXPECTED, snapshot, MODE)
     expect(snapshot).toContain('Standard mode')
   })
 
   it('names every preset and what it is for', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-agent-preset-menu'))
-    await page.getByRole('button', { name: 'Standard mode' }).click()
+    const preset = page.getByRole('button', { name: 'Standard mode', exact: true })
+    await preset.focus()
+    const bounds = await preset.boundingBox()
+    await preset.press('Enter')
     const menu = page.getByRole('menu')
     await menu.waitFor({ timeout: 10_000 })
+    expect(await preset.boundingBox()).toEqual(bounds)
 
     const snapshot = await captureStableAria(page, '[role="menu"]', scaffold.workspaceCwd)
 
@@ -295,6 +324,8 @@ describe('web e2e: agent-preset selection', () => {
     expect(snapshot).toContain('Minimal mode')
     expect(snapshot).toContain('Creator mode')
     await page.keyboard.press('Escape')
+    await menu.waitFor({ state: 'hidden' })
+    expect(await preset.evaluate(button => button === document.activeElement)).toBe(true)
   })
 
   it('applies the staged pick to the blank session, and the host honors it', async () => {
