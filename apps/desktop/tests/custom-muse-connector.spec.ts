@@ -36,7 +36,7 @@ it('uses the provided Muse credential and never requests a gateway without one',
     req.on('end', () => {
       observed.push({ url: req.url, authorization: req.headers.authorization, body })
       res.setHeader('content-type', 'application/json')
-      res.end(JSON.stringify({ choices: [{ message: { content: 'fixture reply' } }] }))
+      res.end(JSON.stringify({ choices: [{ message: { content: `fixture reply (${req.headers.authorization})` } }] }))
     })
   })
   await new Promise<void>((resolve, reject) => {
@@ -55,7 +55,7 @@ it('uses the provided Muse credential and never requests a gateway without one',
     expect(observed).toEqual([])
 
     const authenticated = await send(url, 'fixture-muse-key', [chat])
-    expect(authenticated[0]?.result).toMatchObject({ content: [{ type: 'text', text: 'fixture reply' }] })
+    expect(authenticated[0]?.result).toMatchObject({ content: [{ type: 'text', text: 'fixture reply (Bearer [redacted])' }] })
     expect(observed).toHaveLength(1)
     expect(observed[0]).toMatchObject({ url: '/v1/chat/completions', authorization: 'Bearer fixture-muse-key' })
     expect(JSON.parse(observed[0]!.body)).toMatchObject({ model: 'muse-spark-1.3', messages: [{ role: 'user', content: 'Example' }] })

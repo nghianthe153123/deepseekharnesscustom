@@ -8,7 +8,7 @@ if (gateway.protocol !== 'http:' || gateway.hostname !== '127.0.0.1' || gateway.
   throw new Error('Muse requires a local IPv4 loopback gateway origin')
 }
 
-const text = (value) => ({ content: [{ type: 'text', text: value }] })
+const text = (value) => ({ content: [{ type: 'text', text: key ? value.replaceAll(key, '[redacted]') : value }] })
 const models = ['muse-spark-1.3', 'muse-spark-1.3-contributor', 'muse-spark-1.2', 'muse-chat']
 const prompt = { type: 'string', minLength: 1, maxLength: 20000 }
 function tool(name, description, properties, required = ['prompt']) {

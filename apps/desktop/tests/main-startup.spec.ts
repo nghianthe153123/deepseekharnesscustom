@@ -513,8 +513,11 @@ describe('desktop main startup', () => {
   it('keeps the packaged custom app separate from the installed Desktop profile and protocol', async () => {
     harness.localCustom = true
     vi.stubEnv('DSH_HOME', '/existing-dsh-home')
+    vi.stubEnv('DSH_DESKTOP_CUSTOM_DOCUMENTS', undefined)
     await readyForUpdate()
-    expect(process.env.DSH_HOME).toBe(join(harness.app.getPath('userData'), '..', 'deepseek-harness-custom-data'))
+    const home = join(harness.app.getPath('userData'), '..', 'deepseek-harness-custom-data')
+    expect(process.env.DSH_HOME).toBe(home)
+    expect(process.env.DSH_DESKTOP_CUSTOM_DOCUMENTS).toBe(join(home, 'workspaces'))
     expect(harness.app.setAsDefaultProtocolClient).not.toHaveBeenCalled()
     expect(harness.hosts).toHaveLength(1)
   })

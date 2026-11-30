@@ -1,3 +1,7 @@
+- id: workspace-controller
+  config:
+    documentsDirectory: !!js process.env.DSH_DESKTOP_CUSTOM_DOCUMENTS
+
 - id: agent-default-model
   config:
     provider: openai-codex

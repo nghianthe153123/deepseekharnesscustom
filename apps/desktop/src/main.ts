@@ -74,6 +74,7 @@ import { DesktopBackgroundNotice } from './background-notice.ts'
 
 let focusPrimaryWindow = (): void => {}
 let stopForRecovery = async (): Promise<void> => { await stopOperationReports() }
+let recoveryManager: DesktopProjectManager | undefined
 let shuttingDown = false
 /**
  * Set by quit entries that must not ask: crash recovery exit and restart, and the
@@ -107,8 +108,8 @@ const recovery = new DesktopFatalRecovery({
   show: options => dialog.showMessageBox(options),
   stop: () => { shuttingDown = true; return stopForRecovery() },
   disablePlugins: async () => {
-    const manager = new DesktopProjectManager(resolveDesktopPaths(), runtimeResources())
-    const backupPath = await manager.disableAllPlugins()
+    if (recoveryManager === undefined) throw new Error('desktop: profile recovery is unavailable before startup selects a profile')
+    const backupPath = await recoveryManager.disableAllPlugins()
     console.info('Desktop profile recovery completed:', { profilePatchBackup: backupPath ?? null, homePatch: 'unchanged' })
   },
   exit: () => { quitWithoutConfirmation() },
@@ -383,7 +384,11 @@ async function main(): Promise<void> {
   if (typeof manifest !== 'object' || manifest === null) throw new Error('desktop: invalid application manifest')
   const localCustom = app.isPackaged && 'dshDesktopLocalCustom' in manifest && manifest.dshDesktopLocalCustom === true
   // Keep durable Harness data outside the directories that NSIS removes on uninstall.
-  if (localCustom) process.env.DSH_HOME = join(app.getPath('userData'), '..', 'deepseek-harness-custom-data')
+  if (localCustom) {
+    const home = join(app.getPath('userData'), '..', 'deepseek-harness-custom-data')
+    process.env.DSH_HOME = home
+    process.env.DSH_DESKTOP_CUSTOM_DOCUMENTS = join(home, 'workspaces')
+  }
   const desktopSettings = await readDesktopSettings(app.getPath('userData'))
   void pruneCrashReports(app.getPath('logs'))
   const journalDirectory = process.env.DSH_DESKTOP_UPDATE_JOURNAL_DIR
@@ -396,6 +401,7 @@ async function main(): Promise<void> {
     : join(process.resourcesPath, 'runtime', 'primary-runtime')
   const activeProject = paths.profile
   const manager = new DesktopProjectManager(paths, resources, { customDefaults: localCustom })
+  recoveryManager = manager
   // Dock and Finder launches inherit only launchd's environment; every Host shares one login-shell read.
   const loginShellRead = new AbortController()
   // The probe runs in its own process group, which outlives Desktop unless the read is aborted.
