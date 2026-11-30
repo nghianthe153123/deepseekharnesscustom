@@ -1,0 +1,3 @@
+- insert:
+    - id: dsh-desktop-custom-appearance
+      name: '@deepseek-ai/dsh-desktop-custom'

@@ -866,6 +866,9 @@ importers:
       '@deepseek-ai/dsh-deepseek-account':
         specifier: workspace:*
         version: link:../../packages/credentials/deepseek-account
+      '@deepseek-ai/dsh-desktop-custom':
+        specifier: workspace:*
+        version: link:../../packages/bundle/desktop-custom
       '@deepseek-ai/dsh-host-webserver':
         specifier: workspace:*
         version: link:../../packages/host/webserver
@@ -2680,6 +2683,8 @@ importers:
       '@deepseek-ai/cordis':
         specifier: workspace:~
         version: link:../../../vendor/cordis
+
+  packages/bundle/desktop-custom: {}
 
   packages/bundle/headless:
     dependencies:

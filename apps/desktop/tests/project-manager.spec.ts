@@ -43,6 +43,23 @@ afterEach(() => {
 })
 
 describe('desktop external plugin profile', () => {
+  it('seeds custom defaults only on a fresh custom Desktop profile', async () => {
+    const { manager } = setup()
+    const custom = new DesktopProjectManager(manager.paths, manager.runtime, { customDefaults: true })
+    const manifest = join(manager.paths.profile, 'package.json')
+    const bundleNames = () => (JSON.parse(readFileSync(manifest, 'utf8')) as {
+      dsh: { profile: { bundles: string[] } }
+    }).dsh.profile.bundles
+
+    await custom.applyRelease()
+    expect(bundleNames()).toEqual([
+      '@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', '@deepseek-ai/dsh-desktop-custom',
+    ])
+    await custom.disableAllPlugins()
+    await custom.applyRelease()
+    expect(bundleNames()).toEqual(['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app'])
+  })
+
   it('preserves installed packages, profile state, and the lockfile when preparing a launch', async () => {
     const { manager } = setup()
     await manager.applyRelease()

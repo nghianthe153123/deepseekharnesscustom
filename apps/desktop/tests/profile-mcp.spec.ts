@@ -8,6 +8,22 @@ import { expect, it } from 'vitest'
 import { composeEntries, loadProfileDirectory } from '@deepseek-ai/dsh-app-boot'
 import { createPluginProfile } from '../src/project-manager.ts'
 
+it('loads the bundled Icon V2 component in the custom Desktop profile', () => {
+  const home = mkdtempSync(join(tmpdir(), 'dsh-desktop-custom-profile-'))
+  try {
+    const profileDir = join(home, 'profiles', 'desktop')
+    createPluginProfile(profileDir, true)
+    const installAnchor = fileURLToPath(new URL('../../desktop-host/package.json', import.meta.url))
+    const profile = loadProfileDirectory('dsh desktop', profileDir, installAnchor)
+    expect(profile.skippedBundles).toEqual([])
+    expect(composeEntries(profile.layers.map(layer => layer.patches))).toContainEqual({
+      id: 'dsh-desktop-custom-appearance', name: '@deepseek-ai/dsh-desktop-custom',
+    })
+  } finally {
+    rmSync(home, { recursive: true, force: true })
+  }
+})
+
 it('retains one shared resource consumer in the Desktop Web profile', () => {
   const home = mkdtempSync(join(tmpdir(), 'dsh-desktop-profile-mcp-'))
   try {

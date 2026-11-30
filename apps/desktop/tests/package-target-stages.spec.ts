@@ -122,6 +122,14 @@ it.each(['pack', 'runtime'] as const)('drains the other Windows preparation afte
   }
 })
 
+it('packs the private Desktop defaults before resolving the runtime closure', async () => {
+  const { run, stages } = supervisor()
+  await packageTarget(parseDesktopPackageInvocation(['win-x64', '--unsigned'], 'win32', 'x64'), environment, run)
+  const pack = stages.findIndex(stage => stage.startsWith('--dir packages/bundle/desktop-custom pack '))
+  expect(pack).toBeGreaterThanOrEqual(0)
+  expect(pack).toBeLessThan(stages.indexOf('run prepare:packages'))
+})
+
 it.each([undefined, '3'])('passes the package cache and selected compression to their subprocesses (%s)', async (level) => {
   const { run } = supervisor()
   const cache = resolve('fixture-package-cache')
