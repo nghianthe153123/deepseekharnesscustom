@@ -388,6 +388,8 @@ async function main(): Promise<void> {
     const home = join(app.getPath('userData'), '..', 'deepseek-harness-custom-data')
     process.env.DSH_HOME = home
     process.env.DSH_DESKTOP_CUSTOM_DOCUMENTS = join(home, 'workspaces')
+  } else {
+    delete process.env.DSH_DESKTOP_CUSTOM_DOCUMENTS
   }
   const desktopSettings = await readDesktopSettings(app.getPath('userData'))
   void pruneCrashReports(app.getPath('logs'))

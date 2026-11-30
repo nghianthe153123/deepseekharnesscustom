@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { expect, it } from 'vitest'
-import { composeEntries, loadProfileDirectory } from '@deepseek-ai/dsh-app-boot'
+import { composeEntries, loadOverlayPatches, loadProfileDirectory } from '@deepseek-ai/dsh-app-boot'
 import { createPluginProfile } from '../src/project-manager.ts'
 
 function customInstallation(home: string): string {
@@ -86,6 +86,15 @@ it('retains one shared resource consumer in the Desktop Web profile', () => {
     expect(rows.find(row => row.id === 'webserver')).toMatchObject({ name: '@deepseek-ai/dsh-host-webserver' })
     expect(rows.find(row => row.id === 'webserver')?.disabled).not.toBe(true)
     expect(warnings).toEqual([])
+
+    // Recovery leaves these stock bundles in the custom app's profile.
+    const overlay = fileURLToPath(new URL('../../desktop-host/workspace-custom.patch.yml', import.meta.url))
+    const recovered = composeEntries([
+      ...profile.layers.map(layer => layer.patches),
+      profile.patches,
+      loadOverlayPatches('dsh desktop', overlay),
+    ])
+    expect(recovered.find(row => row.id === 'workspace-controller')?.config).toHaveProperty('documentsDirectory')
   } finally {
     rmSync(home, { recursive: true, force: true })
   }
