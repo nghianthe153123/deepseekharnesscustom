@@ -34,6 +34,38 @@ export function localMacOSPackageEnvironment(environment = process.env) {
 }
 
 /**
+ * Select the fork's unsigned Windows identity without reading any release preset.
+ * @param {NodeJS.ProcessEnv} environment Parent environment for build tools and networking.
+ * @returns {NodeJS.ProcessEnv} Local build settings with no signing or update service.
+ */
+export function localWindowsCustomPackageEnvironment(environment = process.env) {
+  return {
+    ...Object.fromEntries(Object.entries(environment).filter(([name]) => !AMBIENT_RELEASE_SETTING.test(name)
+      && !/^DSH_(?:PACKAGING_(?:CONFIG_DIR|PRESET)|DESKTOP_(?:LOCAL_CUSTOM|UPDATE_CHANNEL|UNSIGNED))$/iu.test(name))),
+    DSH_DESKTOP_APP_ID: 'io.github.nghianthe153123.deepseekharnesscustom',
+    DSH_DESKTOP_LOCAL_CUSTOM: '1',
+    DSH_DESKTOP_UNSIGNED: '1',
+  }
+}
+
+/**
+ * Reject attempts to select the fork-only mode for any other packaging target.
+ * @param {NodeJS.ProcessEnv} environment Builder settings.
+ * @param {string} platform Target platform.
+ * @param {boolean} unsigned Whether signing is disabled.
+ * @returns {boolean} Whether the local Windows fork mode is selected.
+ */
+export function resolveLocalWindowsCustomMode(environment, platform, unsigned) {
+  const mode = environment.DSH_DESKTOP_LOCAL_CUSTOM
+  if (mode === undefined) return false
+  if (mode !== '1' || platform !== 'win32' || !unsigned
+    || environment.DSH_DESKTOP_APP_ID !== 'io.github.nghianthe153123.deepseekharnesscustom') {
+    throw new Error('desktop package: local custom mode requires the unsigned Windows fork identity')
+  }
+  return true
+}
+
+/**
  * Read a machine preset when selected, otherwise the target's required dotenv; no ambient release fallback.
  * PACKAGE_MACOS_ZIP_COMPRESSION_LEVEL overrides the Mac file setting with 3 or 7; an empty value is invalid.
  * Any defined Mac ZIP override rejects Windows, including an empty value; nonempty Windows overrides reject macOS.
@@ -114,14 +146,18 @@ function requireReadableFile(environment, name) {
  * Validate the packaging mode before preparation without invoking a token or Apple's services.
  * @param {NodeJS.ProcessEnv} environment Selected local defaults or file-owned release settings.
  * @param {{ platform: 'win32' | 'darwin', arch: string }} target Selected release target.
- * @param {{ unsigned?: boolean, prepareOnly?: boolean, skipNotarization?: boolean }} options Explicit packaging mode.
+ * @param {{ unsigned?: boolean, prepareOnly?: boolean, skipNotarization?: boolean, localCustom?: boolean }} options Explicit packaging mode.
  * @returns {void}
  */
 export function validateDesktopPackageEnvironment(environment, target, options = {}) {
   resolveDesktopTargetBuildPaths(environment, target.platform, target.arch)
   resolveDesktopAppId(environment)
   resolveNpmRegistry(environment)
-  if (target.platform !== 'darwin' || !options.unsigned) resolveDesktopPolicyEnvironment(environment)
+  const localCustom = resolveLocalWindowsCustomMode(environment, target.platform, options.unsigned === true)
+  if (localCustom !== (options.localCustom === true)) {
+    throw new Error('desktop package: local custom mode must be selected explicitly')
+  }
+  if (!localCustom && (target.platform !== 'darwin' || !options.unsigned)) resolveDesktopPolicyEnvironment(environment)
   if (target.platform === 'darwin') resolveMacOSPackageSettings(environment)
   else resolveWindowsPackageSettings(environment)
   if (options.unsigned) return

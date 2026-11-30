@@ -2,6 +2,18 @@
 
 This private bundle is intended for the custom Windows Desktop distribution. It is not a default of the stock Web profile. A new custom Desktop profile loads it after the base and Web App bundles; later profile overrides still take precedence. Desktop recovery can disable it without deleting user files.
 
+## Build the Windows app
+
+On a Windows x64 build machine with the [Desktop build tools](../../../apps/desktop/packaging/README.md#unsigned-windows-test-installer), run from the repository root:
+
+```powershell
+pnpm install --frozen-lockfile
+pnpm run package:desktop:win:x64:custom --check
+pnpm run package:desktop:win:x64:custom
+```
+
+The unsigned NSIS installer is written to `apps/desktop/.desktop-build/targets/win-x64/unsigned-artifacts/`. Its name starts with `deepseek-harness-custom-`; it has its own app identity and profile, does not claim the official `dsh://` link, and has no remote update feed. This is a local build, not an official release. Test it with a new Windows profile or disposable VM before replacing any existing installation. Unlike the upstream Windows build, this command does not read `.env.windows` or a release preset.
+
 ## Models and Muse
 
 - **GPT:** The default is `gpt-6.2-sol` through `openai-codex`, with `high` reasoning selected. Sign in through the Codex provider in **Settings → Models**. The bundle does not contain a signed-in account.

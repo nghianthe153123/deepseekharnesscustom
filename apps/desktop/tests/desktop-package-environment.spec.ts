@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { loadDesktopPackageEnvironment, localMacOSPackageEnvironment, validateDesktopPackageEnvironment } from '../scripts/desktop-package-environment.mjs'
+import { loadDesktopPackageEnvironment, localMacOSPackageEnvironment, localWindowsCustomPackageEnvironment, validateDesktopPackageEnvironment } from '../scripts/desktop-package-environment.mjs'
 import { resolveWindowsPackageSettings } from '../scripts/windows-package-settings.mjs'
 
 const WINDOWS = { platform: 'win32', arch: 'x64' } as const
@@ -23,6 +23,25 @@ async function withDirectory(action: (directory: string) => Promise<void>): Prom
 }
 
 describe('Desktop local packaging configuration', () => {
+  it('accepts an isolated local Windows build without release or signing settings', () => {
+    const local = localWindowsCustomPackageEnvironment({
+      PATH: 'build-tools', PYTHON: 'local-python', DSH_PACKAGING_PRESET: 'production',
+      DSH_DESKTOP_APP_ID: 'com.example.release', DSH_DESKTOP_MANDATORY_UPDATE_PROD_ORIGIN: 'https://policy.example.com',
+      WIN_CSC_LINK: 'release-certificate',
+    })
+    expect(local).toMatchObject({
+      PATH: 'build-tools', PYTHON: 'local-python', DSH_DESKTOP_LOCAL_CUSTOM: '1', DSH_DESKTOP_UNSIGNED: '1',
+      DSH_DESKTOP_APP_ID: 'io.github.nghianthe153123.deepseekharnesscustom',
+    })
+    for (const name of ['DSH_PACKAGING_PRESET', 'DSH_DESKTOP_MANDATORY_UPDATE_PROD_ORIGIN', 'WIN_CSC_LINK']) {
+      expect(local).not.toHaveProperty(name)
+    }
+    expect(() => validateDesktopPackageEnvironment(local, WINDOWS, { unsigned: true, localCustom: true })).not.toThrow()
+    expect(() => validateDesktopPackageEnvironment(local, WINDOWS, { unsigned: false })).toThrow(/local custom/iu)
+    expect(() => validateDesktopPackageEnvironment({ DSH_DESKTOP_APP_ID: 'com.example.test' }, WINDOWS, { unsigned: true }))
+      .toThrow(/requires an HTTPS origin/u)
+  })
+
   it('loads file-owned compression and defaults to fast Windows archive compression', async () => {
     expect(resolveWindowsPackageSettings({}).compressionLevel).toBe(3)
     await withDirectory(async (directory) => {

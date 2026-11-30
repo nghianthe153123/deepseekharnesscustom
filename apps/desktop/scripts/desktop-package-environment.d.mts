@@ -7,6 +7,12 @@
  */
 export function localMacOSPackageEnvironment(environment?: NodeJS.ProcessEnv): NodeJS.ProcessEnv
 
+/** Select the unsigned Windows fork identity without reading a release preset. */
+export function localWindowsCustomPackageEnvironment(environment?: NodeJS.ProcessEnv): NodeJS.ProcessEnv
+
+/** Validate and read the explicit fork-only packaging mode. */
+export function resolveLocalWindowsCustomMode(environment: NodeJS.ProcessEnv, platform: string, unsigned: boolean): boolean
+
 /**
  * Read a machine preset when selected, otherwise the target's required dotenv; no ambient release fallback.
  * PACKAGE_TEST_RELEASE_ID overrides the test preset only; blank retains its configured ID.
@@ -36,5 +42,5 @@ export function loadDesktopPackageEnvironment(
 export function validateDesktopPackageEnvironment(
   environment: NodeJS.ProcessEnv,
   target: { platform: 'win32' | 'darwin', arch: string },
-  options?: { unsigned?: boolean, prepareOnly?: boolean, skipNotarization?: boolean },
+  options?: { unsigned?: boolean, prepareOnly?: boolean, skipNotarization?: boolean, localCustom?: boolean },
 ): void

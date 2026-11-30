@@ -102,6 +102,28 @@ describe('installer preparation preserves application dependencies', () => {
     expect(config.artifactName).toBe('deepseek-harness-${version}-${os}-${arch}-unsigned.${ext}')
   })
 
+  it('builds a separate custom installer with no registered upstream protocol or update service', async () => {
+    const { createElectronBuilderConfig } = await import('../scripts/electron-builder-config.mjs')
+    const env = {
+      DSH_DESKTOP_APP_ID: 'io.github.nghianthe153123.deepseekharnesscustom',
+      DSH_DESKTOP_LOCAL_CUSTOM: '1',
+      DSH_DESKTOP_UNSIGNED: '1',
+    }
+    const config = createElectronBuilderConfig(env, 'win32', 'x64')
+    expect(config).toMatchObject({
+      appId: env.DSH_DESKTOP_APP_ID,
+      productName: 'DeepSeek Harness Custom',
+      extraMetadata: { name: 'deepseek-harness-custom', dshDesktopLocalCustom: true },
+      artifactName: 'deepseek-harness-custom-${version}-${os}-${arch}-unsigned.${ext}',
+      publish: null,
+      win: { icon: expect.stringMatching(/icon-windows-custom\.ico$/u) },
+      nsis: { installerIcon: expect.stringMatching(/icon-windows-custom\.ico$/u) },
+    })
+    expect(config).not.toHaveProperty('protocols')
+    expect(config.extraMetadata).not.toHaveProperty('dshMandatoryUpdatePolicy')
+    expect(() => createElectronBuilderConfig({ ...env, DSH_DESKTOP_UNSIGNED: '0' }, 'win32', 'x64')).toThrow(/local custom/iu)
+  })
+
   it('packages every preload entry point the shell loads', async () => {
     const { readdirSync, readFileSync } = await import('node:fs')
     const sourceDirectory = new URL('../src/', import.meta.url)

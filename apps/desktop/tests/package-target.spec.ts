@@ -87,6 +87,15 @@ describe('desktop package target', () => {
       .toThrow(/cannot use --prepare-only/u)
   })
 
+  it('accepts custom packaging only for unsigned local Windows installers', () => {
+    expect(parseDesktopPackageInvocation(['win-x64', '--unsigned', '--local-custom'], 'win32', 'x64'))
+      .toMatchObject({ unsigned: true, localCustom: true })
+    expect(() => parseDesktopPackageInvocation(['win-x64', '--local-custom'], 'win32', 'x64')).toThrow(/requires.*unsigned/u)
+    expect(() => parseDesktopPackageInvocation(['mac-arm64', '--unsigned', '--local-custom'], 'darwin', 'arm64')).toThrow(/requires.*win-x64/u)
+    expect(() => parseDesktopPackageInvocation(['win-x64', '--unsigned', '--local-custom', '--build-version', 'auto'], 'win32', 'x64'))
+      .toThrow(/cannot use --build-version/u)
+  })
+
   it('removes ambient certificate inputs for unsigned builds and overrides an inherited signing mode', () => {
     const environment = {
       DSH_DESKTOP_APP_ID: 'com.example.desktop',
