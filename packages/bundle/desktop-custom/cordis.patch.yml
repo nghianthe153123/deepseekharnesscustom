@@ -53,6 +53,7 @@
       name: '@deepseek-ai/dsh-desktop-custom'
     - id: muse-mcp
       name: '@deepseek-ai/dsh-mcp-client'
+      inject: [credentials]
       disabled: !!js "!process.env.DSH_DESKTOP_MUSE_NODE || !process.env.DSH_DESKTOP_MUSE_SCRIPT"
       config:
         serverName: muse

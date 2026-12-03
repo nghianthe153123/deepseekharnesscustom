@@ -56,6 +56,7 @@ it('configures GPT and both Muse surfaces without embedding credentials', () => 
     })
     expect(rows.find(row => row.id === 'muse-mcp')).toMatchObject({
       name: '@deepseek-ai/dsh-mcp-client',
+      inject: ['credentials'],
       config: {
         transport: 'stdio', serverName: 'muse', expandTemplates: true, failOnStartupError: false,
         env: { MUSE2API_API_KEY: '${credential:MUSE2API_API_KEY}' },
