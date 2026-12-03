@@ -12,7 +12,7 @@
     "workspace-custom.patch.yml"
   ],
   "dependencies": {
-    "koffi": "3.1.1",
+    "koffi": "3.3.6",
     "@deepseek-ai/cordis": "workspace:~",
     "@deepseek-ai/dsh": "workspace:*",
     "@deepseek-ai/dsh-desktop-custom": "workspace:*",
