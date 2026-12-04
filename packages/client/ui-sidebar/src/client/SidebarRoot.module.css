@@ -73,6 +73,11 @@
   transform: translateX(1px);
 }
 
+.brandMark,
+.railMark {
+  color: var(--dsw-alias-brand-whale);
+}
+
 :global([data-windows-titlebar]) .brandName {
   font-weight: 400;
 }
@@ -444,10 +449,10 @@
   padding: 8px 12px;
   margin: 0;
   box-sizing: border-box;
-  border: 0.5px solid var(--dsw-alias-border-l3);
+  border: 0.5px solid color-mix(in srgb, var(--dsw-alias-brand-whale) 45%, transparent);
   border-radius: var(--dsw-radius-md);
-  background: var(--dsw-alias-button-elevated-fill);
-  color: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-button-info-fill);
+  color: var(--dsw-alias-label-on-color);
   font-size: 14px;
   font-weight: 500;
   line-height: 22px;
@@ -457,7 +462,7 @@
 
 @media (hover: hover) {
   .newSession:hover {
-    background: var(--dsw-alias-button-floating-hover);
+    background: var(--dsw-alias-button-info-hover);
   }
 }
 

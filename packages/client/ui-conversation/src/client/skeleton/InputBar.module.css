@@ -85,6 +85,11 @@
   --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
 }
 
+:global([data-phase='hero']) .card {
+  background: color-mix(in srgb, var(--dsw-specific-input-major) 86%, transparent);
+  backdrop-filter: blur(12px);
+}
+
 @media (pointer: coarse) {
   .card {
     font-size: max(16px, var(--dsh-content-font-size, 14px));

@@ -62,41 +62,6 @@ window.__ModuleLoader__.load({
   "dsw-icon-check-circle-fill-medium": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.06\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"9.9\" /><path d=\"m6.3 12.45 3.15 3.15q.7.7 1.4 0l6.85-6.65\" /></svg>",
   "dsw-icon-plus-outline-regular": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 4v16M4 12h16\" stroke=\"#8CD2EE\" /></svg>"
 };
-    // Match the entire installed arrow. If DSH redraws it, this layer leaves its new button alone.
-    const arrow = 'M8.3125 0.980183C8.66767 1.0531 8.97902 1.20418 9.2627 1.43233C9.48724 1.61297 9.73029 1.85793 9.97949 2.10714L14.707 6.83468L13.293 8.24874L9 3.95577V15.0417H7V3.95577L2.70703 8.24874L1.29297 6.83468L6.02051 2.10714C6.26971 1.85793 6.51277 1.61297 6.7373 1.43233C6.97662 1.23986 7.28445 1.04402 7.6875 0.980183C7.8973 0.947006 8.1031 0.95516 8.3125 0.980183Z';
-    const send = `body[data-ds-dark-theme] [data-composer-card] button:not([data-sending]):has(> svg > path[d="${arrow}"])`;
-    const sendStyles = `
-${send} > svg { opacity: 1 !important; }
-${send} { background-image: none !important; background-size: 100% 100% !important; }
-@media (forced-colors: none) {
-  ${send}:not(:disabled) {
-    background-image: linear-gradient(#A2DCEF, #8CD2EE 42%, #76BBD8) !important;
-    background-color: #8CD2EE !important;
-    color: #142A3C;
-    box-shadow: inset 0 1px #C9EFFB, inset 0 -1px #629BB4, 0 1px #0B131D;
-  }
-  ${send}:disabled {
-    background-color: #202B3A !important;
-    color: #8596A9;
-    opacity: 1;
-    box-shadow: inset 0 0 0 1px #56677B;
-  }
-  ${send}:not(:disabled):active {
-    background-image: none !important;
-    background-color: #76BBD8 !important;
-    box-shadow: inset 0 1px #629BB4;
-  }
-}
-@media (hover: hover) and (forced-colors: none) {
-  ${send}:hover:not(:disabled):not(:active) {
-    background-image: linear-gradient(#B0E3F3, #9CDCF1 42%, #83C6E0) !important;
-  }
-}
-@media (forced-colors: active) {
-  ${send} { background-color: ButtonFace !important; color: ButtonText; box-shadow: none; }
-  ${send}:disabled { color: GrayText; }
-}
-`;
     return {
       inject: ['theme'],
       apply(ctx) {
@@ -107,19 +72,6 @@ ${send} { background-image: none !important; background-size: 100% 100% !importa
           let basePreference = null;
           let live = true;
           let pending = false;
-          let style = null;
-
-          const showSendStyle = (visible) => {
-            if (visible && style === null && typeof document !== 'undefined' && document.head) {
-              style = document.createElement('style');
-              style.dataset.plugin = '@local/dsh-personal-icons';
-              style.textContent = sendStyles;
-              document.head.append(style);
-            } else if (!visible && style !== null) {
-              style.remove();
-              style = null;
-            }
-          };
 
           const sync = () => {
             if (!live || pending) return;
@@ -133,13 +85,9 @@ ${send} { background-image: none !important; background-size: 100% 100% !importa
                 if (basePreference === 'system' && media?.matches === false) {
                   unregister?.();
                   unregister = null;
-                  showSendStyle(false);
-                } else {
-                  showSendStyle(true);
                 }
                 return;
               }
-              showSendStyle(false);
               basePreference = null;
               if (active.id === 'dark' && (preference === 'dark' || preference === 'system')) {
                 basePreference = preference;
@@ -156,7 +104,6 @@ ${send} { background-image: none !important; background-size: 100% 100% !importa
             live = false;
             off();
             media?.removeEventListener('change', sync);
-            showSendStyle(false);
             unregister?.();
           };
         });

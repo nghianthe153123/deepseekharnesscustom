@@ -3,23 +3,23 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write README.md
 /deepseek-harness-custom:
-  en: affff1d943659abd
-  zh: d2e60d8871088d31
+  en: e9a4d4e7f78d9735
+  zh: 4428ec14d3dc0c12
 /deepseek-harness-custom/developer-preview:
   en: 1990ad7a69963f1f
   zh: 1bfc3149ba8e5543
 /deepseek-harness-custom/install-and-get-the-custom-ui:
-  en: a650b4c317c38591
-  zh: 60ebe307e6105161
+  en: 5ff623087b54eeac
+  zh: 3df487cfa29decb7
 /deepseek-harness-custom/install-and-get-the-custom-ui/option-1-install-the-windows-desktop-app-recommended:
-  en: 780f3057f5dfdc42
-  zh: 8ffc2561df783953
+  en: 79087d10fff4810f
+  zh: fa7ded9bbdaf7981
 /deepseek-harness-custom/install-and-get-the-custom-ui/option-2-build-the-windows-desktop-installer-from-source:
-  en: b9a9ecbecab072c0
-  zh: 72c3a9be66a4e379
+  en: 7f17b956cc7313b2
+  zh: 1be0c85e24d9a813
 /deepseek-harness-custom/install-and-get-the-custom-ui/option-3-run-the-web-ui-from-source:
-  en: da379b562baafbe9
-  zh: fb48a293a2bd5d1a
+  en: fc0790879fcf6795
+  zh: 1c58361edcc56981
 /deepseek-harness-custom/community-and-support:
   en: 50da27db49a4156d
   zh: 583bd790b1711f62
