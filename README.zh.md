@@ -22,6 +22,8 @@ DeepSeek Harness 处于 _开发者预览_ 阶段，正在快速迭代。**未来
 
 ### 方式一：安装 Windows 桌面端应用（推荐）
 
+在 Codex 中使用 [$dsh-install-desktop](.agents/skills/dsh-install-desktop/SKILL.md)，可复用匹配的构建、打开应用并创建桌面快捷方式。
+
 1. 从本仓库构建获取 `deepseek-harness-custom-<version>-win-x64-unsigned.exe`（或按下方方式二自行构建）。由于本地安装包未签名，若 Windows SmartScreen 弹出提示，请选择**更多信息 → 仍要运行**。
 2. 运行安装程序。**DeepSeek Harness Custom** 会与官方版 DeepSeek Harness 并行安装，使用独立的应用标识、数据目录（`%APPDATA%\deepseek-harness-custom-data`）和隔离的默认工作区，不会注册 `dsh://` 或覆盖现有 profile。
 3. 首次启动进入欢迎页时，可登录 DeepSeek 账号或填写 API 密钥，也可点击 **API Key → Set up later** 直接进入工作区。

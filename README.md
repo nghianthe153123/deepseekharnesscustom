@@ -22,6 +22,8 @@ To get the full custom appearance (the New Session composer bar, built-in Ocean 
 
 ### Option 1: Install the Windows Desktop app (recommended)
 
+In Codex, use [$dsh-install-desktop](.agents/skills/dsh-install-desktop/SKILL.md) to reuse a matching build, open the app, and create its Desktop shortcut.
+
 1. Obtain `deepseek-harness-custom-<version>-win-x64-unsigned.exe` from a build of this repository (or build it with Option 2 below). Because the local installer is unsigned, choose **More info → Run anyway** if Windows SmartScreen prompts.
 2. Run the installer. **DeepSeek Harness Custom** installs side-by-side with any existing official DeepSeek Harness installation using a separate app identity, data folder (`%APPDATA%\deepseek-harness-custom-data`), and isolated default workspace, without registering `dsh://` or overwriting existing profiles.
 3. On the first-launch Welcome screen, sign in with a DeepSeek account/API key or click **API Key → Set up later** to go straight to the workspace.
