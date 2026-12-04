@@ -22,7 +22,7 @@ This private bundle adds Icon V2, the Codex model catalog, and a Muse connector 
 <a id="build-the-windows-app"></a>
 ## Build the Windows app
 
-On a Windows x64 machine with the [Desktop build tools](../../../apps/desktop/packaging/README.md#unsigned-windows-test-installer), run from the repository root:
+On a Windows x64 machine with the [Desktop build tools](../../../apps/desktop/packaging/README.md#unsigned-windows-test-installer), clone into a short path (such as `C:\dsh-custom` so `conpty.dll` stays within Windows path-length limits) and run from the repository root:
 
 ```powershell
 pnpm install --frozen-lockfile
@@ -31,6 +31,8 @@ pnpm run package:desktop:win:x64:custom
 ```
 
 The unsigned installer starts with `deepseek-harness-custom-` and is written to `apps/desktop/.desktop-build/targets/win-x64/unsigned-artifacts/`. It has a separate app identity, profile and initial workspace. It does not register `dsh://` or use a remote update feed. This command does not read `.env.windows` or a release preset. Use a disposable VM to test installation and removal.
+
+On first launch, click **API Key → Set up later** if you do not use a DeepSeek key, then open **Settings → General → Appearance** and choose **Dark** (or **System** while Windows is in dark mode) so Icon V2 (`personal-icons-dark`) activates.
 
 <a id="connect-the-providers"></a>
 ## Connect the providers
@@ -60,7 +62,8 @@ The tool definitions remain stable while the MCP connection and tool roster are 
 
 <a id="known-limitations-and-deferred-work"></a>
 
-- The bundle ships no Muse gateway, Antigravity connector, personal assets, session history or account credentials.
+- The bundle ships no Muse gateway, Antigravity connector, personal assets, private UI themes/wallpapers, session history or account credentials.
+- Icon V2 activates only when **Appearance** is **Dark** (or **System** in dark mode); Light mode keeps stock icons, and the Settings Appearance radio selection may appear unhighlighted while `personal-icons-dark` is active.
 - The older Muse edit tool that accepts arbitrary file paths is not included.
 
 <a id="dev-note"></a>

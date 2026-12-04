@@ -22,7 +22,7 @@ kind: "package-bundle"
 <a id="build-the-windows-app"></a>
 ## 构建 Windows 应用
 
-在装有[桌面端构建工具](../../../apps/desktop/packaging/README.zh.md#unsigned-windows-test-installer)的 Windows x64 机器上，从仓库根目录运行：
+在装有[桌面端构建工具](../../../apps/desktop/packaging/README.zh.md#unsigned-windows-test-installer)的 Windows x64 机器上，请将仓库克隆到较短的路径（例如 `C:\dsh-custom`，避免 `conpty.dll` 触发 Windows 路径长度限制），并从仓库根目录运行：
 
 ```powershell
 pnpm install --frozen-lockfile
@@ -31,6 +31,8 @@ pnpm run package:desktop:win:x64:custom
 ```
 
 未签名的安装程序以 `deepseek-harness-custom-` 开头，生成在 `apps/desktop/.desktop-build/targets/win-x64/unsigned-artifacts/` 下。它使用独立的应用标识、profile 和初始工作区，不注册 `dsh://`，也不使用远程更新源。该命令不读取 `.env.windows` 或发布预设。请在可丢弃的虚拟机中测试安装和卸载。
+
+首次启动时，若不使用 DeepSeek 密钥可点击 **API Key → Set up later**，然后打开**设置 → 通用 → 外观**选择**深色**（或在 Windows 深色模式下选择**跟随系统**）以启用 Icon V2（`personal-icons-dark`）。
 
 <a id="connect-the-providers"></a>
 ## 连接提供方
@@ -60,7 +62,8 @@ Muse 工具会在提示词中增加各自的 schema。工具结果会将提供�
 
 <a id="known-limitations-and-deferred-work"></a>
 
-- 组合包不包含 Muse 网关、Antigravity 连接器、个人资源、会话历史或账号凭据。
+- 组合包不包含 Muse 网关、Antigravity 连接器、个人资源、私有界面主题或壁纸、会话历史或账号凭据。
+- Icon V2 仅在**外观**为**深色**（或系统深色模式下的**跟随系统**）时生效；浅色模式保持默认图标，且 `personal-icons-dark` 启用时设置页的外观单选按钮可能不显示高亮选中状态。
 - 不包含可接受任意文件路径的旧版 Muse 编辑工具。
 
 <a id="dev-note"></a>
