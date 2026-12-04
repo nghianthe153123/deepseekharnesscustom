@@ -78,7 +78,7 @@ Start with the [development guide](docs/development.md) and [architecture docume
 
 `pnpm run dev:web` builds, serves, and rebuilds client bundles on source edits in one terminal, and `make help` lists the matching Make targets for Web and Desktop; the guide's application commands section owns the full table.
 
-For agents, follow [AGENTS.md](AGENTS.md).
+For agents, follow [AGENTS.md](AGENTS.md), including the custom-fork [post-update docs and git push workflow](.agents/skills/dsh-custom-post-update/SKILL.md) and [custom theme and whale icon guide](.agents/skills/dsh-custom-theme-icons/SKILL.md).
 
 ## Citation
 

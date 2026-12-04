@@ -115,6 +115,11 @@ If a required `gh`, `pnpm`, build, test, or generator command fails because the 
 
 Before pushing, follow [dsh-pre-push-checks](.agents/skills/dsh-pre-push-checks/SKILL.md); report only commands run. After `gh stack sync`, validate immediately; do not merge before checks pass.
 
+### Custom fork release, docs, and theme rules
+
+- **Post-update docs and git push:** after completing any update, update installation and setup instructions ([README.md](README.md), [README.zh.md](README.zh.md), and [desktop-custom README](packages/bundle/desktop-custom/README.md) when bundle defaults change), run verification checks, and push to `git` via [dsh-custom-post-update](.agents/skills/dsh-custom-post-update/SKILL.md).
+- **Custom theme and whale icons:** edit source CSS palette tokens and brand icon assets directly, remove unused overrides, and avoid runtime style hacks ([dsh-custom-theme-icons](.agents/skills/dsh-custom-theme-icons/SKILL.md)).
+
 - Match evidence to the surface: focused behavior tests, model/user-output snapshots, `doc-sync` for docs, built smokes for published paths, and real-API e2e for providers.
 - Never default to the full suite or repeat a passing check for commit or push. CI owns exhaustive coverage and the platform matrix; rehearse all locally only by explicit request, for CI diagnosis, or for an irreducibly repository-wide change.
 - `test:coverage`, not `test`, is the CI coverage gate ([why](docs/testing.md)).
