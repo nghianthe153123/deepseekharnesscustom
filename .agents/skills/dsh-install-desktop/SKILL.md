@@ -31,6 +31,6 @@ Bộ cài nằm tại `apps/desktop/.desktop-build/targets/win-x64/unsigned-arti
 
 Chạy `$result = Start-Process -FilePath $installer -ArgumentList '/S' -PassThru -Wait` với đường dẫn bộ cài đã chọn. Kiểm tra `$result.ExitCode` rồi đọc lại manifest ở thư mục đã cài. Giữ profile hiện có.
 
-Mở `DeepSeek Harness Custom.exe` trong thư mục cài. Xác nhận tiến trình sở hữu cửa sổ có đúng đường dẫn và có tiêu đề, thường là **DSH Local Build**. Khi bản portable cũ giữ khóa single-instance, lần mở mới có thể trả mã 0 và chỉ đưa cửa sổ cũ lên trước. Dùng **Quit** ở khay hệ thống khi người dùng sẵn sàng đóng bản cũ rồi mở lại bản đã cài. Trên màn hình chào, chọn **API Key → Set up later** để vào workspace nếu người dùng muốn bỏ qua đăng nhập.
+Mở `DeepSeek Harness Custom.exe` trong thư mục cài. Xác nhận tiến trình sở hữu cửa sổ có đúng đường dẫn và có tiêu đề, thường là **DeepSeek Harness**. Khi bản portable cũ giữ khóa single-instance, lần mở mới có thể trả mã 0 và chỉ đưa cửa sổ cũ lên trước. Dùng **Quit** ở khay hệ thống khi người dùng sẵn sàng đóng bản cũ rồi mở lại bản đã cài. Trên màn hình chào, chọn **API Key → Set up later** để vào workspace nếu người dùng muốn bỏ qua đăng nhập.
 
 Kiểm tra `DeepSeek Harness Custom.lnk` trong thư mục do `[Environment]::GetFolderPath('DesktopDirectory')` trả về. Nếu thiếu hoặc sai đích, dùng `WScript.Shell.CreateShortcut` để đặt `TargetPath` và `IconLocation` về executable đã cài, đặt `WorkingDirectory` về thư mục cài rồi gọi `Save()`. Báo phiên bản, commit và trạng thái cửa sổ thực tế.
