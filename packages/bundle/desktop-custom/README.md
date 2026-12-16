@@ -37,7 +37,7 @@ On first launch, click **API Key → Set up later** if you do not use a DeepSeek
 <a id="connect-the-providers"></a>
 ## Connect the providers
 
-- **GPT:** Sign into Codex in **Settings → Models**. The bundle selects `openai-codex` / `gpt-6.2-sol` with `high` reasoning for new sessions.
+- **GPT:** Sign into Codex CLI (`codex login`) so `~/.codex/auth.json` exists on disk, or sign into Codex in **Settings → Models**. The bundle configures `openai-codex` with `authFile: ~/.codex/auth.json` to read and refresh local Codex tokens directly, and selects `openai-codex` / `gpt-6.2-sol` with `high` reasoning for new sessions.
 - **Gemini:** To use the unofficial Antigravity route, review the [connector source and license](https://github.com/suntianc/dsh-antigravity-auth), install `dsh-antigravity-auth@0.1.13` from **Plugins**, and sign in separately. It calls private Google APIs that can change or put your account at risk. You can configure a supported Google endpoint in **Settings → Models** instead.
 - **Muse:** Start a trusted gateway at `http://127.0.0.1:18610` and provide `MUSE2API_API_KEY` as a local credential or launch environment variable. Check which process owns the port and where it forwards prompts before you configure a key. The connector reads no key file and makes no HTTP request during initialization.
 

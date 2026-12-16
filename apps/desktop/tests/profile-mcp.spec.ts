@@ -50,7 +50,10 @@ it('configures GPT and both Muse surfaces without embedding credentials', () => 
     const configured = rows.find(row => row.id === 'llm-pi-ai')?.config
     expect(configured).toMatchObject({
       providers: {
-        'openai-codex': { models: expect.arrayContaining([expect.objectContaining({ id: 'gpt-6.2-sol' })]) },
+        'openai-codex': {
+          authFile: '~/.codex/auth.json',
+          models: expect.arrayContaining([expect.objectContaining({ id: 'gpt-6.2-sol' })]),
+        },
         muse2api: { api: 'openai-completions', apiKeyEnv: 'MUSE2API_API_KEY' },
       },
     })

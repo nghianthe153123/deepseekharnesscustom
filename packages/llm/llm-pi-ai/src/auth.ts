@@ -8,10 +8,11 @@
  * @module dsh-llm-pi-ai/auth
  */
 
+import { randomBytes } from 'node:crypto'
 import { homedir } from 'node:os'
-import { access } from 'node:fs/promises'
-import { resolve as resolvePath } from 'node:path'
-import type { AuthContext, Credential, CredentialInfo, CredentialStore } from '@earendil-works/pi-ai'
+import { access, readFile, rename, writeFile } from 'node:fs/promises'
+import { dirname, join, resolve as resolvePath } from 'node:path'
+import type { AuthContext, Credential, CredentialInfo, CredentialStore, OAuthCredential } from '@earendil-works/pi-ai'
 import type { Context } from '@deepseek-ai/cordis'
 import {
   credentialKey, credentialKeyId, credentialKeyScope, credentialRef, isCredentialKeySegment, isCredentialRefName,
@@ -121,8 +122,121 @@ function writableStore(ctx: Context): CredentialProvider {
   return credentials
 }
 
+const CODEX_JWT_CLAIM_PATH = 'https://api.openai.com/auth'
+
+/** Expand a leading `~`, `~/`, or `~\` against the host user's home directory. */
+function expandHomePath(path: string): string {
+  if (path === '~') return homedir()
+  if (path.startsWith('~/') || path.startsWith('~\\')) return resolvePath(homedir(), path.slice(2))
+  return path
+}
+
+/** Narrow an unknown JSON value to a plain object mapping. */
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+/** Decode the JSON payload of a three-part JWT without verifying its signature. */
+function decodeJwtPayload(token: string): Record<string, unknown> | undefined {
+  const parts = token.split('.')
+  if (parts.length !== 3 || !parts[1]) return undefined
+  try {
+    const decoded: unknown = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'))
+    return isPlainRecord(decoded) ? decoded : undefined
+  } catch {
+    // Non-JWT or malformed token payload: caller falls back to immediate refresh and explicit account_id.
+    return undefined
+  }
+}
+
+/** Parse one Codex CLI `auth.json` document without quoting secret values in diagnostics. */
+function parseCodexAuthDocument(text: string, filename: string): Record<string, unknown> {
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(text)
+  } catch (error) {
+    throw new LlmError(`llm-pi-ai: invalid JSON in authFile "${filename}"`, 'INVALID_CREDENTIAL', { cause: error })
+  }
+  if (!isPlainRecord(parsed)) {
+    throw new LlmError(`llm-pi-ai: authFile "${filename}" must contain a JSON object`, 'INVALID_CREDENTIAL')
+  }
+  return parsed
+}
+
+/** Project Codex CLI `auth.json` token fields into pi-ai's OAuth credential format. */
+function credentialFromCodexAuth(document: Record<string, unknown>): OAuthCredential | undefined {
+  const tokens = document['tokens']
+  if (!isPlainRecord(tokens)) return undefined
+  const access = tokens['access_token']
+  const refresh = tokens['refresh_token']
+  if (typeof access !== 'string' || access.length === 0 || typeof refresh !== 'string' || refresh.length === 0) {
+    return undefined
+  }
+  const jwt = decodeJwtPayload(access)
+  const exp = jwt?.['exp']
+  const expires = typeof exp === 'number' && Number.isFinite(exp) ? exp * 1000 : 0
+  const explicitAccountId = tokens['account_id']
+  const jwtAuth = jwt?.[CODEX_JWT_CLAIM_PATH]
+  const jwtAccountId = isPlainRecord(jwtAuth) ? jwtAuth['chatgpt_account_id'] : undefined
+  const accountId = typeof explicitAccountId === 'string' && explicitAccountId.length > 0
+    ? explicitAccountId
+    : (typeof jwtAccountId === 'string' && jwtAccountId.length > 0 ? jwtAccountId : undefined)
+  return {
+    type: 'oauth',
+    access,
+    refresh,
+    expires,
+    ...accountId === undefined ? {} : { accountId },
+  }
+}
+
+interface LoadedCodexAuthFile {
+  filename: string
+  document: Record<string, unknown>
+  credential: OAuthCredential | undefined
+}
+
+/** Read a Codex CLI `auth.json` file; absent files return `undefined`, unreadable or malformed files fail loud. */
+async function readCodexAuthFile(path: string): Promise<LoadedCodexAuthFile | undefined> {
+  const filename = expandHomePath(path)
+  let text: string
+  try {
+    text = await readFile(filename, 'utf8')
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException | null)?.code === 'ENOENT') return undefined
+    throw new LlmError(`llm-pi-ai: could not read authFile "${filename}"`, 'INVALID_CREDENTIAL', { cause: error })
+  }
+  const document = parseCodexAuthDocument(text, filename)
+  return { filename, document, credential: credentialFromCodexAuth(document) }
+}
+
+/** Atomically update token fields in a Codex CLI `auth.json` file while preserving untouched keys. */
+async function writeCodexAuthFile(
+  filename: string,
+  document: Record<string, unknown>,
+  credential: OAuthCredential,
+): Promise<void> {
+  const existingTokens = document['tokens'] as Record<string, unknown>
+  const accountId = credential['accountId']
+  const nextTokens: Record<string, unknown> = {
+    ...existingTokens,
+    access_token: credential.access,
+    refresh_token: credential.refresh,
+    ...typeof accountId === 'string' && accountId.length > 0 ? { account_id: accountId } : {},
+  }
+  const nextDocument: Record<string, unknown> = {
+    ...document,
+    tokens: nextTokens,
+    last_refresh: new Date().toISOString(),
+  }
+  const tempPath = join(dirname(filename), `.auth.${randomBytes(6).toString('hex')}.tmp`)
+  await writeFile(tempPath, `${JSON.stringify(nextDocument, null, 2)}\n`, { mode: 0o600 })
+  await rename(tempPath, filename)
+}
+
 /**
- * A pi-ai `CredentialStore` over the harness credential records.
+ * A pi-ai `CredentialStore` over the harness credential records and optional
+ * per-route Codex CLI `auth.json` files.
  *
  * pi-ai runs OAuth refresh *inside* `modify()`, so this store's exclusion has
  * to cover a network round trip rather than a file rename — which is why the
@@ -136,11 +250,32 @@ function writableStore(ctx: Context): CredentialProvider {
  * only `modify` refuses it, because a write that cannot land must not report
  * that it did.
  * @param ctx - the plugin context carrying the optional `ctx.credentials`.
+ * @param authFileFor - optional resolver returning a route's local Codex CLI `auth.json` path.
  * @returns the store to hand `createModels()`.
  */
-export function credentialStoreFrom(ctx: Context): CredentialStore {
+export function credentialStoreFrom(
+  ctx: Context,
+  authFileFor?: (providerId: string) => string | undefined,
+): CredentialStore {
+  const fileLocks = new Map<string, Promise<void>>()
+  const serializeFile = async <T>(filename: string, operation: () => Promise<T>): Promise<T> => {
+    const previous = fileLocks.get(filename) ?? Promise.resolve()
+    const task = previous.then(operation)
+    const settled = task.then(() => undefined, () => undefined)
+    fileLocks.set(filename, settled)
+    try {
+      return await task
+    } finally {
+      if (fileLocks.get(filename) === settled) fileLocks.delete(filename)
+    }
+  }
   return {
     async read(providerId) {
+      const authFile = authFileFor?.(providerId)
+      if (authFile !== undefined) {
+        const loaded = await readCodexAuthFile(authFile)
+        if (loaded?.credential !== undefined) return loaded.credential
+      }
       const credentials = ctx.get('credentials')
       if (credentials === undefined) return undefined
       if (!isCredentialKeySegment(providerId)) return undefined
@@ -161,6 +296,25 @@ export function credentialStoreFrom(ctx: Context): CredentialStore {
       return mine
     },
     async modify(providerId, mutate) {
+      const authFile = authFileFor?.(providerId)
+      if (authFile !== undefined) {
+        const filename = expandHomePath(authFile)
+        const result = await serializeFile(filename, async () => {
+          const loaded = await readCodexAuthFile(filename)
+          if (loaded?.credential === undefined) return undefined
+          const next = await mutate(loaded.credential)
+          if (next === undefined) return { handled: true as const, value: loaded.credential }
+          if (next.type !== 'oauth') {
+            throw new LlmError(
+              `llm-pi-ai: authFile "${loaded.filename}" only supports OAuth credentials`,
+              'INVALID_CREDENTIAL',
+            )
+          }
+          await writeCodexAuthFile(loaded.filename, loaded.document, next)
+          return { handled: true as const, value: next }
+        })
+        if (result !== undefined) return result.value
+      }
       if (!isCredentialKeySegment(providerId)) {
         throw new LlmError(
           `llm-pi-ai: provider id "${providerId}" cannot address a stored credential record (a record id is a`
@@ -214,9 +368,7 @@ export function authContextFrom(ctx: Context): AuthContext {
       return launchEnvironmentOf(ctx).get(name)?.value
     },
     async fileExists(path) {
-      const expanded = path.startsWith('~/') || path === '~'
-        ? resolvePath(homedir(), path.slice(1).replace(/^\//, ''))
-        : path
+      const expanded = expandHomePath(path)
       try {
         await access(expanded)
         return true

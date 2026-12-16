@@ -37,7 +37,7 @@ pnpm run package:desktop:win:x64:custom
 <a id="connect-the-providers"></a>
 ## 连接提供方
 
-- **GPT：**在**设置 → 模型**中登录 Codex。新会话默认使用 `openai-codex` / `gpt-6.2-sol`，推理强度为 `high`。
+- **GPT：**通过 Codex CLI（`codex login`）登录以在本地生成 `~/.codex/auth.json`，或在**设置 → 模型**中登录 Codex。组合包为 `openai-codex` 默认配置了 `authFile: ~/.codex/auth.json` 以直接读取并在刷新时更新本地凭据，新会话默认使用 `openai-codex` / `gpt-6.2-sol`，推理强度为 `high`。
 - **Gemini：**若要使用非官方 Antigravity 路由，请先查看[连接器源代码和许可证](https://github.com/suntianc/dsh-antigravity-auth)，再从**插件**安装 `dsh-antigravity-auth@0.1.13`，并单独登录。该连接器调用 Google 私有 API，接口可能变化，也可能给账号带来风险。也可以在**设置 → 模型**中配置受支持的 Google 端点。
 - **Muse：**在 `http://127.0.0.1:18610` 启动可信网关，将 `MUSE2API_API_KEY` 设为本地凭据或启动环境变量。配置密钥前，请确认哪个进程占用了端口，以及它会把提示词转发到哪里。连接器在初始化时不读取密钥文件，也不发起 HTTP 请求。
 

@@ -105,6 +105,12 @@ export type {
 export interface PiAiProviderProfile {
   /** Credential reference (environment-variable name) resolved per request through `ctx.credentials`. */
   apiKeyEnv?: string
+  /**
+   * Path to a local Codex CLI `auth.json` file (such as `~/.codex/auth.json`)
+   * supplying OAuth tokens for this route. Leading `~/` expands against the
+   * host user's home directory; refreshed tokens are written back in place.
+   */
+  authFile?: string
   /** Name shown by configuration surfaces; defaults to the route key. */
   displayName?: string
   /**
@@ -354,6 +360,7 @@ const modelOverride: z<PiAiModelOverride> = z.object(modelFields)
 
 const profile = z.object({
   apiKeyEnv: z.string().role('credential-ref'),
+  authFile: z.string(),
   displayName: z.string(),
   api: z.union(supportedProtocols()),
   baseURL: z.string(),
@@ -455,6 +462,9 @@ export function resolveProfiles(
     }
     if (source.displayName !== undefined && source.displayName.length === 0) {
       throw new Error(`llm-pi-ai: provider "${provider}" has an empty displayName`)
+    }
+    if (source.authFile !== undefined && source.authFile.trim().length === 0) {
+      throw new Error(`llm-pi-ai: provider "${provider}" has an empty authFile`)
     }
     assertValidHeaders(provider, source.headers)
     const streamIdleTimeoutMs = source.streamIdleTimeoutMs ?? DEFAULT_STREAM_IDLE_TIMEOUT_MS

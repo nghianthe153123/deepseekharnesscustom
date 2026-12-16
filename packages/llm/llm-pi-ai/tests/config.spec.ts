@@ -107,3 +107,12 @@ describe('request image policy bounds', () => {
     }).toThrow(message)
   })
 })
+
+describe('authFile schema boundary', () => {
+  it('accepts a local authFile path and rejects an empty or whitespace value', () => {
+    expect(routeWith({ authFile: '~/.codex/auth.json' })).not.toThrow()
+    expect(() => { assertServiceable(routeWith({ authFile: '~/.codex/auth.json' })() as Options) }).not.toThrow()
+    expect(() => { assertServiceable(routeWith({ authFile: '   ' })() as Options) })
+      .toThrow(/has an empty authFile/)
+  })
+})

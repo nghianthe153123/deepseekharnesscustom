@@ -1,4 +1,4 @@
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -256,5 +256,183 @@ describe('pi-ai ambient auth context', () => {
     home.unavailable = true
 
     await expect(context.fileExists(join(dir, 'creds'))).resolves.toBe(true)
+  })
+})
+
+/** Build a three-part unsigned JWT string with the supplied payload. */
+function makeJwt(payload: unknown): string {
+  const header = Buffer.from(JSON.stringify({ alg: 'none', typ: 'JWT' })).toString('base64url')
+  const body = Buffer.from(JSON.stringify(payload)).toString('base64url')
+  return `${header}.${body}.sig`
+}
+
+describe('Codex CLI authFile integration', () => {
+  it('reads OAuth tokens directly from auth.json, expanding leading ~ and decoding JWT expiry', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'dsh-codex-auth-'))
+    dirs.push(dir)
+    await mkdir(join(dir, '.codex'), { recursive: true })
+    const jwt = makeJwt({ exp: 1_800_000_000, 'https://api.openai.com/auth': { chatgpt_account_id: 'jwt-acct' } })
+    await writeFile(join(dir, '.codex', 'auth.json'), JSON.stringify({
+      auth_mode: 'chatgpt',
+      OPENAI_API_KEY: null,
+      tokens: {
+        id_token: 'id-tok',
+        access_token: jwt,
+        refresh_token: 'ref-tok',
+        account_id: 'explicit-acct',
+      },
+      last_refresh: '2026-12-15T00:00:00Z',
+    }))
+    vi.stubEnv('HOME', dir)
+    vi.stubEnv('USERPROFILE', dir)
+
+    const store = credentialStoreFrom(await stored(), id => (id === 'openai-codex' ? '~/.codex/auth.json' : undefined))
+    await expect(store.read('openai-codex')).resolves.toEqual({
+      type: 'oauth',
+      access: jwt,
+      refresh: 'ref-tok',
+      expires: 1_800_000_000_000,
+      accountId: 'explicit-acct',
+    })
+    // Windows-style backslash home prefix expands the same way.
+    const winStore = credentialStoreFrom(await stored(), id => (id === 'openai-codex' ? '~\\.codex\\auth.json' : undefined))
+    await expect(winStore.read('openai-codex')).resolves.toMatchObject({ access: jwt, accountId: 'explicit-acct' })
+  })
+
+  it('derives accountId from the JWT claim when tokens.account_id is absent, and handles non-JWT tokens', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'dsh-codex-jwt-'))
+    dirs.push(dir)
+    const authPath = join(dir, 'auth.json')
+    const jwtWithClaim = makeJwt({ exp: 123, 'https://api.openai.com/auth': { chatgpt_account_id: 'from-claim' } })
+    await writeFile(authPath, JSON.stringify({
+      tokens: { access_token: jwtWithClaim, refresh_token: 'r1' },
+    }))
+    const store = credentialStoreFrom(await stored(), () => authPath)
+    await expect(store.read('openai-codex')).resolves.toEqual({
+      type: 'oauth',
+      access: jwtWithClaim,
+      refresh: 'r1',
+      expires: 123_000,
+      accountId: 'from-claim',
+    })
+
+    // Non-JWT access token -> expires 0, no accountId.
+    await writeFile(authPath, JSON.stringify({ tokens: { access_token: 'opaque', refresh_token: 'r2' } }))
+    await expect(store.read('openai-codex')).resolves.toEqual({
+      type: 'oauth',
+      access: 'opaque',
+      refresh: 'r2',
+      expires: 0,
+    })
+
+    // Malformed JWT JSON and non-object JWT payload both degrade to expires 0.
+    await writeFile(authPath, JSON.stringify({ tokens: { access_token: 'a.!!!.c', refresh_token: 'r3' } }))
+    await expect(store.read('openai-codex')).resolves.toMatchObject({ access: 'a.!!!.c', expires: 0 })
+
+    const arrayJwt = makeJwt([1, 2, 3])
+    await writeFile(authPath, JSON.stringify({ tokens: { access_token: arrayJwt, refresh_token: 'r4' } }))
+    await expect(store.read('openai-codex')).resolves.toMatchObject({ access: arrayJwt, expires: 0 })
+  })
+
+  it('falls back to stored harness credentials when authFile is absent or lacks OAuth tokens', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'dsh-codex-fallback-'))
+    dirs.push(dir)
+    const ctx = await stored()
+    const fallback = { type: 'oauth' as const, access: 'stored-at', refresh: 'stored-rt', expires: 99 }
+    await credentialStoreFrom(ctx).modify('openai-codex', () => Promise.resolve(fallback))
+
+    const missingPath = join(dir, 'missing.json')
+    const missingStore = credentialStoreFrom(ctx, () => missingPath)
+    await expect(missingStore.read('openai-codex')).resolves.toEqual(fallback)
+    await expect(missingStore.modify('openai-codex', current => Promise.resolve(current))).resolves.toEqual(fallback)
+
+    const emptyTokensPath = join(dir, 'empty.json')
+    await writeFile(emptyTokensPath, JSON.stringify({ auth_mode: 'api_key', OPENAI_API_KEY: 'sk-x' }))
+    await expect(credentialStoreFrom(ctx, () => emptyTokensPath).read('openai-codex')).resolves.toEqual(fallback)
+
+    await writeFile(emptyTokensPath, JSON.stringify({ tokens: { access_token: '', refresh_token: 'r' } }))
+    await expect(credentialStoreFrom(ctx, () => emptyTokensPath).read('openai-codex')).resolves.toEqual(fallback)
+  })
+
+  it('fails loud on malformed JSON, non-object JSON, or unreadable authFile without leaking secrets', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'dsh-codex-invalid-'))
+    dirs.push(dir)
+    const badJson = join(dir, 'bad.json')
+    await writeFile(badJson, '{not-json')
+    await expect(credentialStoreFrom(await stored(), () => badJson).read('openai-codex'))
+      .rejects.toThrow(/invalid JSON in authFile/)
+
+    const nonObject = join(dir, 'array.json')
+    await writeFile(nonObject, '[]')
+    await expect(credentialStoreFrom(await stored(), () => nonObject).read('openai-codex'))
+      .rejects.toThrow(/must contain a JSON object/)
+
+    // Passing a directory triggers a non-ENOENT read error.
+    await expect(credentialStoreFrom(await stored(), () => dir).read('openai-codex'))
+      .rejects.toThrow(/could not read authFile/)
+  })
+
+  it('persists refreshed OAuth tokens back to authFile while preserving untouched fields and serializing writes', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'dsh-codex-refresh-'))
+    dirs.push(dir)
+    const authPath = join(dir, 'auth.json')
+    const initialJwt = makeJwt({ exp: 100 })
+    const refreshedJwt = makeJwt({ exp: 200 })
+    await writeFile(authPath, JSON.stringify({
+      auth_mode: 'chatgpt',
+      OPENAI_API_KEY: null,
+      tokens: {
+        id_token: 'keep-id',
+        access_token: initialJwt,
+        refresh_token: 'rt-1',
+        login_owner_id: 'owner-1',
+        account_id: 'acct-1',
+      },
+      last_refresh: '2026-12-01T00:00:00Z',
+    }))
+
+    const store = credentialStoreFrom(await stored(), () => authPath)
+    // Declined mutation leaves the file untouched.
+    await expect(store.modify('openai-codex', () => Promise.resolve(undefined))).resolves.toMatchObject({
+      access: initialJwt,
+      refresh: 'rt-1',
+    })
+    expect(JSON.parse(await readFile(authPath, 'utf8'))).toMatchObject({ last_refresh: '2026-12-01T00:00:00Z' })
+
+    // Concurrent refresh mutations serialize cleanly.
+    const [first, second] = await Promise.all([
+      store.modify('openai-codex', () => Promise.resolve({
+        type: 'oauth',
+        access: refreshedJwt,
+        refresh: 'rt-2',
+        expires: 200_000,
+        accountId: 'acct-2',
+      })),
+      store.modify('openai-codex', current => Promise.resolve({
+        type: 'oauth',
+        access: `${current?.type === 'oauth' ? current.access : ''}`,
+        refresh: 'rt-3',
+        expires: 300_000,
+      })),
+    ])
+    expect(first).toMatchObject({ access: refreshedJwt, refresh: 'rt-2', accountId: 'acct-2' })
+    expect(second).toMatchObject({ access: refreshedJwt, refresh: 'rt-3' })
+    const saved = JSON.parse(await readFile(authPath, 'utf8')) as Record<string, unknown>
+    expect(saved).toMatchObject({
+      auth_mode: 'chatgpt',
+      OPENAI_API_KEY: null,
+      tokens: {
+        id_token: 'keep-id',
+        login_owner_id: 'owner-1',
+        access_token: refreshedJwt,
+        refresh_token: 'rt-3',
+        account_id: 'acct-2',
+      },
+    })
+    expect(saved['last_refresh']).not.toBe('2026-12-01T00:00:00Z')
+
+    // Refuses writing non-OAuth credentials into a Codex authFile.
+    await expect(store.modify('openai-codex', () => Promise.resolve({ type: 'api_key', key: 'k' })))
+      .rejects.toThrow(/only supports OAuth credentials/)
   })
 })

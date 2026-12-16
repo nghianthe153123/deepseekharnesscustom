@@ -29,7 +29,7 @@ DeepSeek Harness 处于 _开发者预览_ 阶段，正在快速迭代。**未来
 3. 首次启动进入欢迎页时，可登录 DeepSeek 账号或填写 API 密钥，也可点击 **API Key → Set up later** 直接进入工作区。
 4. 打开**设置 → 通用 → 外观**，选择**深色**（或系统处于深色模式时选择**跟随系统**）。Ocean Cerulean 配色已内置于浅色与深色模式，且 Icon V2（`personal-icons-dark`）会在深色模式下自动生效，无需额外的主题插件。
 5. 在**设置**中配置模型提供商：
-   - **GPT（Codex OAuth）：**打开**设置 → 模型**并登录 Codex。新建会话默认使用 `openai-codex` / `gpt-6.2-sol`（`high`）。
+   - **GPT（Codex）：**通过 Codex CLI（`codex login`）登录并在本地生成 `~/.codex/auth.json`——`openai-codex` 默认通过 `authFile: ~/.codex/auth.json` 直接读取并在刷新时写回（也可在**设置 → 模型**中登录）。新建会话默认使用 `openai-codex` / `gpt-6.2-sol`（`high`）。
    - **Gemini（Antigravity，可选）：**查看 [dsh-antigravity-auth](https://github.com/suntianc/dsh-antigravity-auth) 后，在**设置 → 插件**中安装 `dsh-antigravity-auth@0.1.13` 并单独登录，或在**设置 → 模型**中配置受支持的 Google 端点。
    - **Muse（可选本地网关）：**在 `http://127.0.0.1:18610` 启动可信 Muse 网关，并在**设置 → 凭据**（或启动环境变量）中设置 `MUSE2API_API_KEY`。
 6. 如果你在公开仓库之外保留了个人本地 UI 插件（例如自定义首页壁纸或侧边栏头像插件），请在**设置 → 插件**中从本地目录或 `.tgz` 压缩包安装（将安装至 `%APPDATA%\deepseek-harness-custom-data\profiles\desktop`）。公开构建刻意不包含个人图片资源、密钥和会话历史，而 Ocean Cerulean 配色与首页磨砂输入栏样式已直接内置。
